@@ -1,10 +1,19 @@
 # Secrets
 .env
 .env.*
+*.pem
+*.key
+*.p12
+credentials*.json
+secrets/
 
-# Data exports
+# Data exports (lead lists, contact data)
 *.csv
+*.tsv
 *.xlsx
+*.xls
+leads/
+exports/
 
 # OS files
 .DS_Store

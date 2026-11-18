@@ -1,0 +1,36 @@
+{
+  "title": "How the scam warning workflow moves through Clay",
+  "subtitle": "Each row is a table. Follow the numbers left to right. Paid steps only run on rows that passed every step before them. Nothing is sent: this is a dry run.",
+  "lanes": [
+    {"id": "excl", "name": "Excluded Companies", "note": "you upload it.\nCustomers and competitors", "dashed": true},
+    {"id": "co", "name": "Companies", "note": "one row per company.\nThe main table.\nChecked every week", "main": true},
+    {"id": "hits", "name": "Warning Hits", "note": "one row per company\nper warning"},
+    {"id": "ppl", "name": "People", "note": "one row per contact"},
+    {"id": "cont", "name": "Contacted", "note": "who was reached.\nStands in for the CRM", "dashed": true}
+  ],
+  "steps": [
+    {"id": "x", "n": "0", "lane": "excl", "col": 2, "title": "Never contact", "text": "Every Doppel customer and 7 competitors, keyed on domain", "cost": null},
+    {"id": "s1", "n": "1", "lane": "co", "col": 1, "title": "Find crypto companies", "text": "Company search: US, CA, AU, 500+ staff, crypto keywords", "cost": "free"},
+    {"id": "s2", "n": "2", "lane": "co", "col": 2, "title": "Facts and free gates", "text": "Enrich company, then HQ country, size tag, not excluded", "cost": "paid"},
+    {"id": "s3", "n": "3", "lane": "co", "col": 3, "title": "Segment B check", "text": "AI: exchange, wallet, broker, token, NFT or gaming?", "cost": "paid"},
+    {"id": "s4", "n": "4", "lane": "co", "col": 4, "title": "Find a warning page", "text": "SerpApi on their own site, past month. AI picks the best result", "cost": "paid"},
+    {"id": "s5", "n": "5", "lane": "co", "col": 5, "title": "Read and judge it", "text": "Claygent copies the page. AI: impersonation warning? Dated in 30 days?", "cost": "paid"},
+    {"id": "s6", "n": "6", "lane": "co", "col": 6, "title": "Hiring, then route", "text": "Channels named + hiring T&S = cell A to E", "cost": "paid", "highlight": true},
+    {"id": "s7", "n": "7", "lane": "hits", "col": 7, "title": "Keep each warning once", "text": "Deduped on domain + warning URL, so history survives the weekly re-check", "cost": "free"},
+    {"id": "s8", "n": "8", "lane": "ppl", "col": 8, "title": "Find the contacts", "text": "People search at those companies. Persona, not reached in 90 days", "cost": "free"},
+    {"id": "s9", "n": "9", "lane": "ppl", "col": 9, "title": "Email and variables", "text": "Find and verify the email, fill the copy variables, export (no send)", "cost": "paid"},
+    {"id": "c", "n": "0", "lane": "cont", "col": 8, "title": "Already reached", "text": "Contacted, do not contact or open", "cost": null}
+  ],
+  "arrows": [
+    {"from": "s1", "to": "s2"},
+    {"from": "x", "to": "s2", "label": "checked against", "dashed": true},
+    {"from": "s2", "to": "s3"},
+    {"from": "s3", "to": "s4"},
+    {"from": "s4", "to": "s5"},
+    {"from": "s5", "to": "s6"},
+    {"from": "s6", "to": "s7", "label": "each routed\nwarning, once"},
+    {"from": "s7", "to": "s8", "label": "people at those\ncompanies"},
+    {"from": "c", "to": "s8", "label": "checked against", "dashed": true},
+    {"from": "s8", "to": "s9"}
+  ]
+}

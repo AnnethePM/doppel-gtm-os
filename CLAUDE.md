@@ -48,7 +48,7 @@ Every file in the repo, except `.claude/skills/` and `tools/`, which are listed 
 
 **Campaigns** (`output/campaigns/`)
 - `campaign-strategy.md`: 20 outbound campaign ideas, ranked by signal strength and data ease (2026-11-13)
-- `recent-scam-warning-crypto/workflow-spec.md`: Workflow 1 spec (STRUCTURE-APPROVED 2026-11-12, copy pending)
+- `recent-scam-warning-crypto/workflow-spec.md`: Workflow 1 spec (STRUCTURE-APPROVED 2026-11-18 after the Clay readiness changes, copy pending)
 
 **Playbooks** (`knowledge-base/playbooks/`, from the GTM Starter Kit)
 - `signal-matrix-framework.md`, `workflow-anatomy.md`: targeting and workflow method
@@ -58,7 +58,8 @@ Every file in the repo, except `.claude/skills/` and `tools/`, which are listed 
 
 **Weekly files**
 - `weekly-priorities/2026-W46.md`: this week's goals and status
-- `work-log/2026-W46.md`: this week's timestamped log
+- `work-log/2026-W46.md`: last week's timestamped log
+- `work-log/2026-W47.md`: this week's timestamped log (no `weekly-priorities/2026-W47.md` yet)
 
 **Empty, to fill:** `knowledge-base/learnings/`, `meetings/`
 
@@ -90,6 +91,7 @@ Every file in the repo, except `.claude/skills/` and `tools/`, which are listed 
 
 From the GTM Starter Kit (bolaji-ships/gtm-starter-kit). Type `/` in a new session to see them.
 - Research to copy, in order: `campaign-strategy`, `signal-matrix`, `build-workflow-spec`, `campaign-copy`. Plus `miro-gtm-flowchart` to draw the system.
+- Clay build guide (instructions only, never touches Clay): `clay-build-plan` turns an approved workflow spec into a step-by-step Clay build guide (Markdown) plus a swimlane flow diagram (PNG; its `scripts/render_flow.py` needs Chrome and selenium).
 - Clay builds (use `tools/rex`): `build-clay`, `prompt-builder`, `campaign-contract`, `design-clay-table-json`, `import-clay-table`, `save-clay-schema`, `calculate-costs`, `workspace-cost-audit`, `export-tables`, `campaign-qa`.
 - Research and deliverability: `crawl4ai`, `agent-browser`, `inbox-placement-test`.
 
