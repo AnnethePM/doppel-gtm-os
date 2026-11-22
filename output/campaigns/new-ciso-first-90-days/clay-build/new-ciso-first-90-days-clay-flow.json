@@ -1,0 +1,33 @@
+{
+  "title": "How the new security leader workflow moves through Clay",
+  "subtitle": "Each row is a table. Follow the numbers left to right. Paid steps only run on rows that passed every step before them. Nothing is sent: this is a dry run.",
+  "lanes": [
+    {"id": "excl", "name": "Excluded Companies", "note": "you upload it.\nCustomers and competitors", "dashed": true},
+    {"id": "ppl", "name": "Security Leaders", "note": "one row per person.\nThe main table.", "main": true},
+    {"id": "co", "name": "Companies", "note": "one row per company"},
+    {"id": "cont", "name": "Contacted", "note": "who was reached.\nStands in for the CRM", "dashed": true}
+  ],
+  "steps": [
+    {"id": "x", "n": "0", "lane": "excl", "col": 2, "title": "Never contact", "text": "Every Doppel customer and 7 competitors, keyed on domain", "cost": null},
+    {"id": "s1", "n": "1", "lane": "ppl", "col": 1, "title": "Find new security leaders", "text": "People search: CISO and Head of Security, US, CA, AU, 501+ staff, 6 months or less in role", "cost": "free"},
+    {"id": "s2", "n": "2", "lane": "ppl", "col": 2, "title": "Free checks", "text": "Right title, not interim or advisory, 6 months or less, not excluded, not contacted", "cost": "free"},
+    {"id": "s3", "n": "3", "lane": "co", "col": 3, "title": "Send each company once", "text": "Duplicates removed, so you pay per company, not per person", "cost": "free"},
+    {"id": "s4", "n": "4", "lane": "co", "col": 4, "title": "Company facts and segment", "text": "Enrich company: HQ, size. AI: segment A, B, C or D?", "cost": "paid"},
+    {"id": "s5", "n": "5", "lane": "ppl", "col": 5, "title": "Where they worked before", "text": "Company facts come back. Enrich person: previous company", "cost": "paid"},
+    {"id": "s6", "n": "6", "lane": "ppl", "col": 6, "title": "Route to a cell", "text": "Outside hire = A, promoted inside = B, unknown = held", "cost": "free", "highlight": true},
+    {"id": "s7", "n": "7", "lane": "ppl", "col": 7, "title": "Find the work email", "text": "Waterfall with strict validation, then Email Matches Company and Send Ready", "cost": "paid"},
+    {"id": "s8", "n": "8", "lane": "ppl", "col": 8, "title": "Variables and export", "text": "Peer proof by segment, views, export. No send", "cost": "free"},
+    {"id": "c", "n": "0", "lane": "cont", "col": 2, "title": "Already reached", "text": "People contacted in the last 90 days", "cost": null}
+  ],
+  "arrows": [
+    {"from": "s1", "to": "s2"},
+    {"from": "x", "to": "s2", "label": "checked against", "dashed": true},
+    {"from": "c", "to": "s2", "dashed": true},
+    {"from": "s2", "to": "s3"},
+    {"from": "s3", "to": "s4"},
+    {"from": "s4", "to": "s5", "label": "company facts go back\nto each person"},
+    {"from": "s5", "to": "s6"},
+    {"from": "s6", "to": "s7"},
+    {"from": "s7", "to": "s8"}
+  ]
+}

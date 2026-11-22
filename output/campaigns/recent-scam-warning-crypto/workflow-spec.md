@@ -1,6 +1,8 @@
 # Workflow Spec: Recent Scam Warning (Crypto and Web3)
 
-**Status:** STRUCTURE-APPROVED 2026-11-18 (re-approved after the Clay readiness changes; first approved 2026-11-12) · copy pending
+**Status:** PAUSED 2026-11-22 · was STRUCTURE-APPROVED 2026-11-18 (re-approved after the Clay readiness changes; first approved 2026-11-12) · copy pending
+
+> **Paused 2026-11-22.** The Clay test build stopped at Part 5 (warning page search). Funnel: 204 companies found, 86 imported, 15 passed the Segment B check, 8 had warning-type search results in the past month. That is too small a pool to put 20 rows through the table. The main workflow is now `output/campaigns/new-ciso-first-90-days/workflow-spec.md`. Search keyword changes found during the build are logged in `work-log/2026-W47.md` (2026-11-22).
 
 The user approved the signals table and the 5-cell angle matrix on 2026-11-12. Sections 6 and 7 were written after the angle matrix approval, following the user's gate plan (stop only after those two).
 
