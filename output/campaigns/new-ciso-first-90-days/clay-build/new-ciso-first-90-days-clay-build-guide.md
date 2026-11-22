@@ -654,7 +654,7 @@ Watch the Actions counter (top of Clay) before and after each paid step and writ
 
 ## Things the spec needs to fix
 
-Found while writing this guide. Update `workflow-spec.md` (not edited here):
+Found while writing this guide. **Resolved 2026-11-22:** the user reviewed all 9; the spec now applies 1, 2, 4, 5, 6, 8 and 9 as suggested, keeps the titles as they are (3: Deputy CISO, Associate CISO and Head of Security Operations count), and keeps 6 (segment D proof) open.
 
 1. **Section 4, signal 1, start date:** Clay stores start dates as year and month, so "180 days" is applied as "6 months or less" (Part 2.2 and 3.3).
 2. **Section 2, industry:** Clay's people search can only **exclude** industries, not include segments, so segments A to D are decided by the segment AI (Part 4.5). The optional exclude list in Part 2.2 is not in the spec; add it or drop it.

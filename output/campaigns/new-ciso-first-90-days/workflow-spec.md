@@ -6,6 +6,10 @@ Source idea: idea 9, "New CISO, first 90 days" (Tier 2, New Hire), in `output/ca
 
 Structure only. No copy is written here; `/campaign-copy` turns the approved angles into copy.
 
+**Folder name:** the folder keeps the slug `new-ciso-first-90-days` from idea 9, although the window is now 180 days and the titles go beyond CISO. It was already pushed and linked from the build plan, so it was not renamed (user decision 2026-11-22).
+
+**Clay readiness review (2026-11-22):** fixes from the build guide's "Things the spec needs to fix" applied with the user's agreement: start date as months, industry as exclude plus segment AI, optional `Still Employed?` gate, Advance volume line, REA named in copy, Contacted matched on LinkedIn URL only. Titles left as they are.
+
 ---
 
 ## 1. Mother Intent (Trigger) [ENGINE]
@@ -30,12 +34,13 @@ Approved by the user 2026-11-22 (180 days).
 |---|---|---|
 | Geography | HQ in the United States, Canada or Australia | `signal-matrix.md` segments A to D; `icp.md` (North America first, Australia second) |
 | Size | 501+ employees | Same floor as Workflow 1 (user decision 2026-11-18). `icp.md` makes size a tag, not a fit test; here it is a search floor only |
-| Segment | One of: **A** investment and holding firms, **B** crypto and web3, **C** consumer platforms with an app, **D** tech and SaaS with a branded login | `signal-matrix.md` lines 26 to 29 |
+| Segment | One of: **A** investment and holding firms, **B** crypto and web3, **C** consumer platforms with an app, **D** tech and SaaS with a branded login. Clay's people search can only exclude industries, so the search excludes Staffing and Recruiting, Government Administration, Non-profit Organizations, Higher Education, and Hospitals and Health Care, and the segment AI (section 4) decides A to D | `signal-matrix.md` lines 26 to 29 |
 | Brand exposure | At least one of: a consumer app, a public community, a token or NFTs, executives who face investors or the public | `icp.md` qualifiers (the main qualifier) |
 
 **Trigger definition:**
 - Titles (economic buyer, `context/icp/personas.md`): Chief Information Security Officer / CISO, Head of Security, Head of Information Security, VP of Security / VP Information Security, Head of Cyber Defence.
-- Current role at this company, start date within the last 180 days, counted from the day the search runs.
+- Current role at this company, start date within the last 180 days, counted from the day the search runs. In Clay this is **6 months or less in the current role**, because Clay stores start dates as `YYYY-MM`.
+- Titles are kept as written (user decision 2026-11-22): "Deputy CISO", "Associate CISO" and "Head of Security Operations" also match the regex in section 4 and count.
 - Internal promotions count: someone promoted into the role is new to it.
 
 **Recipient:** the new security leader. One person per company (the economic buyer in `personas.md`).
@@ -50,7 +55,7 @@ Approved by the user 2026-11-22 (180 days).
 | Titles without security: CTO, CIO, Head of IT | Keeps the trigger deterministic. `personas.md` says the CTO is sometimes the buyer, but routing on that would be a guess | Title regex |
 | Champion titles: Director of Cybersecurity, Security Analyst, Security Engineer | Champion, not economic buyer; a different workflow | Title regex |
 | Companies with no public brand, app or visible executives | "Not a fit" in `icp.md` | Segment AI (section 4) |
-| People contacted in the last 90 days | No double touch | `Contacted` table |
+| People contacted in the last 90 days | No double touch | `Contacted` table, matched on LinkedIn URL only (a domain match would also block a new leader at a company where someone else was contacted) |
 
 Approved by the user 2026-11-22.
 
@@ -66,7 +71,7 @@ People-first: the trigger happens to a person, so the main table is **People** (
 | 2 | Start date, previous role, LinkedIn URL | Find People result; Clay Enrich Person for the previous role (work history) | Find People usually shows only the current role, so the previous role likely needs Enrich Person, about 1 Action per person **[verify]** |
 | 3 | Company facts: HQ country, employee count, industry, description | Clay Enrich Company on the person's company domain | Once per company |
 | 4 | Exclusions | `Excluded Companies` table (customers and 7 competitors, keyed on domain) | Reused from Workflow 1 |
-| 5 | Already contacted | `Contacted` table (stands in for the CRM) | Lookup on LinkedIn URL and company domain |
+| 5 | Already contacted | `Contacted` table (stands in for the CRM) | Lookup on LinkedIn URL |
 | 6 | Segment and brand exposure | Clay Use AI on company name and description: fixed labels plus an evidence quote | Same pattern as Workflow 1's Segment B check, widened to 4 segments |
 | 7 | Work email | Clay email waterfall (several finder providers in order), then strict validation | Then `Email Matches Company?` and `Send Ready?` gates |
 
@@ -85,7 +90,8 @@ Approved by the user 2026-11-22.
 | Not excluded | Lookup in `Excluded Companies` on `Clean Domain` | `is_excluded` true/false |
 | HQ and size | Enrich Company: HQ country in {US, CA, AU} and employee count of 501 or more | `Company Gates?` true/false |
 | In the ICP | Segment AI (signal 3) returns `A`, `B`, `C` or `D` | `Segment Pass?` true/false |
-| Not contacted | Lookup in `Contacted` on LinkedIn URL and domain, last 90 days | `Already Contacted?` true/false |
+| Not contacted | Lookup in `Contacted` on LinkedIn URL, last 90 days | `Already Contacted?` true/false |
+| Still employed (optional) | Use AI on the Enrich Person work history: does the person still hold this role at this company? Output `YES` / `NO` / `REVIEW`. `YES` or not run passes; `NO` and `REVIEW` hold the row | `Still Employed?` |
 
 ### Signals
 
@@ -129,7 +135,7 @@ Approved by the user 2026-11-22.
 | `{{leader_title}}` | Find People: current title, as written | A, B |
 | `{{previous_company}}` | Enrich Person: company of the previous role, cleaned like `company_name` | A only |
 | `{{peer_name}}` | Formula from `segment`: A = "Advance", B = "Coinbase", C = "REA Group", D = "Notion" | A, B |
-| `{{peer_proof}}` | Formula from `segment`, verbatim from `context/messaging/facts.md`: A = Advance volume or speed line (always introduced as "Advance, a family-owned holding company"); B = the Coinbase first-person line; C = the REA Group two-week POC line; D = blank | A, B (D: blank) |
+| `{{peer_proof}}` | Formula from `segment`, verbatim from `context/messaging/facts.md`: A = the Advance volume line, "Takedowns went from about 10 a year to over 150 in the first year and 250 in the second" (not the speed line: `facts.md` bans speed races; copy always introduces "Advance, a family-owned holding company"); B = the Coinbase first-person line; C = the REA Group two-week POC line (its approved phrasing says "the company", so copy names REA Group around it); D = blank | A, B (D: blank) |
 | `{{route_cell}}` | Formula: `A` if `hire_type` = `external`, `B` if `internal`, blank if `unknown` | A, B |
 
 Rules:
