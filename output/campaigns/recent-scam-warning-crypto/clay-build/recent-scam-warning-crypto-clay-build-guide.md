@@ -8,6 +8,8 @@ A step-by-step guide to building `output/campaigns/recent-scam-warning-crypto/wo
 
 Spec status when this guide was written: **STRUCTURE-APPROVED 2026-11-18, copy pending**. The four AI prompts below are approved but **not yet tested** on the target model or in Clay. This build is where they get tested.
 
+Guide regenerated 2026-11-21 (test size 25). Changes from the 2026-11-18 version: every lookup, search and dedupe now uses a cleaned domain (`Clean Domain`, Part 2.4), and `is_excluded` reads the `Domain` field the CSV actually has (Part 3.3). Both came from a lookup that returned no record in the first build.
+
 ---
 
 ## Contents
@@ -123,7 +125,7 @@ Tick these off **before** the session.
 
 ### 1.1 Make the Excluded Companies CSV
 
-Create a spreadsheet with **3 columns** and save it as `excluded-companies.csv`:
+**Ready-made:** [excluded-companies.csv](excluded-companies.csv) (made 2026-11-21): 123 companies (116 customers, 7 competitors) in 137 rows, because 14 companies get a second row for an alternate domain (for example Notion: notion.com and notion.so), so the lookup catches either. Extra columns: `Source` (where the name came from), `Domain Source` (URL where the domain was found, web search 2026-11-19/20) and `Note`. 15 companies have no domain: Care, Clearwater Cardiovascular Consultants, Commerce, First National Bank and Trust Co., Harbor, Petual, Sheridans, Tempo, TSSI, Venn, Vessel, Zimran, Theresa Caputo, Magic Eden and New York Knicks. Only those need step 1.3; read the `Note` column for domains taken from third-party listings. Magic Eden is in the file because spec section 2 names it, but `customers.md` has no source for it. To make the file by hand instead, create a spreadsheet with **3 columns** and save it as `excluded-companies.csv`:
 
 | Company Name | Domain | Type |
 |---|---|---|
@@ -141,6 +143,8 @@ Create a spreadsheet with **3 columns** and save it as `excluded-companies.csv`:
 - every other customer named in that file, for example CoinList, UniSat, Magic Eden, T-Mobile, Shopify, New York Knicks, Match Group and AngelList (spec section 2).
 
 **Leave Domain blank in the CSV.** Don't type domains from memory (spec 8.6). You'll fill them in Clay in step 1.3.
+
+**Use these 3 headers exactly:** `Company Name`, `Domain`, `Type`, with a capital D on `Domain`. The `is_excluded` formula in Part 3.3 reads that field by name, so a different spelling makes every company look "not excluded" with no error. (Spec 8.6 names the columns `name`, `domain`, `reason`, `source`: spec fix 13.)
 
 ### 1.2 Upload it
 
@@ -213,6 +217,18 @@ Write down the **total count** above the preview, then the count per country.
 3. **Turn Auto-run OFF** before adding any column.
 4. Click a cell in the source column. In the panel, find the company **domain**, **description**, **industry**, **employee count** and **location**, and **Add as column** for each. Rename them `Company Domain` (type URL), `Company Description`, `Industry`, `Employee Count`, `Search Location`. Also make sure `Company Name` is a column.
 5. Table settings → **Deduplicate** → `Company Domain`.
+6. Add the formula column `Clean Domain` (below). **From here on, every lookup, search and send uses `{{Clean Domain}}`, never `{{Company Domain}}`.**
+
+#### `Clean Domain`: the domain written plain (the key for every lookup)
+
+**Why:** the search often returns the domain as a web address (`https://www.coinbase.com/`), while `Excluded Companies` holds plain domains (`coinbase.com`). A lookup only matches identical text, so without this column the exclusion check finds nothing and reports no error.
+
+- **Plain English:** *"Company Domain in lowercase, without https://, http://, www., or anything from the first slash on."*
+- **Formula:**
+```javascript
+({{Company Domain}} || "").toLowerCase().trim().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "")
+```
+- **Check:** `https://www.Coinbase.com/` becomes `coinbase.com`, and `coinbase.com` stays `coinbase.com`. Open 3 rows and compare with the raw `Company Domain`.
 
 ### 2.5 Add 3 proof rows by hand
 
@@ -225,7 +241,7 @@ A random 22 may contain no recent warning at all, and then you can't prove the l
 | Binance Australia | Named in an NASC joint release | Check whether its own site has a warning page |
 
 1. At the bottom of `Companies`, click **+ Add row** three times.
-2. Type each `Company Name`, and its `Company Domain` **as shown on the company's own website** (don't guess it).
+2. Type each `Company Name`, and its `Company Domain` **as shown on the company's own website** (don't guess it). `Clean Domain` fills in by itself.
 3. Leave the other columns empty; Part 3 fills them.
 
 These rows are for proving the build. They are not on the exclusion list (`customers.md` doesn't name them), and nothing is sent anyway.
@@ -245,8 +261,8 @@ These rows are for proving the build. They are not on the exclusion list (`custo
 
 ### 3.1 Enrich Company
 
-1. **+ Add column** → **Enrich Company**. Input: `{{Company Domain}}`.
-2. **Run condition:** `!!{{Company Domain}}` (every company with a domain; this is the first gate, so nothing cheaper can run before it).
+1. **+ Add column** → **Enrich Company**. Input: `{{Clean Domain}}`.
+2. **Run condition:** `!!{{Clean Domain}}` (every company with a domain; this is the first gate, so nothing cheaper can run before it).
 3. Run on **1 row only**. Click the cell and read what came back.
 4. From that cell, **Add as column** for the **headquarters country**. Rename it `HQ Country`. If `Company Description`, `Industry` or `Employee Count` were empty from the search (the 3 proof rows will be), fill them from this cell too.
 5. Check the row against the company's LinkedIn page. Right HQ? Right size?
@@ -258,16 +274,21 @@ These rows are for proving the build. They are not on the exclusion list (`custo
 ### 3.2 Exclusion lookup
 
 1. **+ Add column** → **Lookup single row in other table**.
-2. Table: `Excluded Companies`. Match column there: `Domain`. Value from this table: `{{Company Domain}}`.
+2. Table: `Excluded Companies`. Match column there: `Domain`. Value from this table: `{{Clean Domain}}`.
 3. Name it `Excluded Match`. Run on all rows (lookups are free).
 
-**Check:** temporarily add a row to `Excluded Companies` with the domain of one company in your `Companies` table. Its `Excluded Match` should fill in. Then delete the test row.
+**Check, in this order:**
+1. Look for a known customer in `Companies` (for example Coinbase, BitGo or Galaxy, all in `customers.md`). If one is there, its `Excluded Match` must fill in.
+2. If none of your companies is excluded, an empty column is the right answer. Prove the lookup works anyway: add a temporary row to `Excluded Companies` with the `Clean Domain` of one of your companies, re-run `Excluded Match` on that row, see it fill in, then delete the test row.
+3. Still empty? Compare the two values side by side, character by character (`coinbase.com` against `coinbase.com`). Then open the column settings and confirm the match column is `Domain`, not `Company Name`.
+
+Open one filled `Excluded Match` cell and note the **exact field names** it shows (Clay usually keeps the CSV headers: `Company Name`, `Domain`, `Type`). The next formula reads one of them.
 
 ### 3.3 Company formulas (free)
 
 | Column | Plain English for the AI helper | Formula |
 |---|---|---|
-| `is_excluded` | True if the exclusion lookup found a row with a domain | `!!{{Excluded Match}}?.domain` |
+| `is_excluded` | True if the exclusion lookup found a row with a domain | `!!{{Excluded Match}}?.Domain` |
 | `HQ OK?` | True if the HQ country is the United States, Canada or Australia | `["United States", "US", "Canada", "CA", "Australia", "AU"].includes({{HQ Country}} \|\| "")` |
 | `size_tag` | size_primary for 1,000+ employees, size_secondary for 201 to 999, size_other below that, size_unknown if there is no number | see below |
 | `Company Gates?` | True if HQ OK is true and the company is not excluded | `String({{HQ OK?}}) === "true" && String({{is_excluded}}) !== "true"` |
@@ -407,7 +428,7 @@ Then add two formulas:
 - **Plain English:** *"The text: site: then the company domain, then a space, then (impersonation OR scam OR "fake support" OR phishing OR "security incident" OR "suspicious activity" OR breach)."*
 - **Formula:**
 ```javascript
-"site:" + ({{Company Domain}} || "") + " (impersonation OR scam OR \"fake support\" OR phishing OR \"security incident\" OR \"suspicious activity\" OR breach)"
+"site:" + ({{Clean Domain}} || "") + " (impersonation OR scam OR \"fake support\" OR phishing OR \"security incident\" OR \"suspicious activity\" OR breach)"
 ```
 - **Check:** one row reads `site:acme.com (impersonation OR scam OR "fake support" OR phishing OR "security incident" OR "suspicious activity" OR breach)`.
 
@@ -840,14 +861,14 @@ Plain English for each, for the column descriptions:
 
 ### 9.2 `Find Jobs` (enrichment)
 
-1. **+ Add column** → **Find Jobs at Company** (may be called "Company job openings"). Input: `{{Company Domain}}`. Name it `Find Jobs`.
+1. **+ Add column** → **Find Jobs at Company** (may be called "Company job openings"). Input: `{{Clean Domain}}`. Name it `Find Jobs`.
 2. **Run condition:** `String({{Trigger Pass?}}) === "true"`
 3. Run on **1 row**. Open the cell and find the list of jobs, each job's **title** and its **posted date**. The spec's formulas assume the paths `jobs`, `title` and `posted_at`, but those are placeholders (spec 8.3 [verify]). Note the real names.
 4. Then run on the rest.
 
 ### 9.3 `Find People` for signal 5 (enrichment)
 
-1. **+ Add column** → **Find people at company** (the enrichment version, inside this table). Input: `{{Company Domain}}`. Name it `Find People`.
+1. **+ Add column** → **Find people at company** (the enrichment version, inside this table). Input: `{{Clean Domain}}`. Name it `Find People`.
 2. Job titles: CISO · Chief Information Security Officer · Head of Information Security · VP of Security · Head of Security Operations · Director of Security Operations · VP of Security Operations.
 3. **Run condition:** `String({{Trigger Pass?}}) === "true"`
 4. Run on **1 row**. Find the list of people, each **title** and **start date** of the current role. The spec assumes `people`, `title` and `start_date` [verify].
@@ -911,7 +932,7 @@ Plain English:
 ### 10.2 `hit_key` (formula)
 
 - **Plain English:** *"The company domain, a vertical bar, then the warning page URL."*
-- **Formula:** `({{Company Domain}} || "") + "|" + ({{Warning Page URL}} || "")`
+- **Formula:** `({{Clean Domain}} || "") + "|" + ({{Warning Page URL}} || "")`
 
 This is the dedupe key for Warning Hits (spec 8.7). It's built here so it can be sent as plain text (spec fix 3).
 
@@ -935,7 +956,7 @@ This is the dedupe key for Warning Hits (spec 8.7). It's built here so it can be
 
 Back in `Companies`:
 1. **+ Add column** → **Send table data** (may be called "Write to table" or "Send row to another table").
-2. Destination: `Warning Hits`. Map each column above to the matching Companies column (`domain` ← `{{Company Domain}}`, `company_name` ← `{{Company Name}}`, `warning_page_url` ← `{{Warning Page URL}}`, `warning_page_title` ← `{{Warning Page Title}}`, `sent_at` ← `{{Today}}`, the rest by the same name).
+2. Destination: `Warning Hits`. Map each column above to the matching Companies column (`domain` ← `{{Clean Domain}}`, `company_name` ← `{{Company Name}}`, `warning_page_url` ← `{{Warning Page URL}}`, `warning_page_title` ← `{{Warning Page Title}}`, `sent_at` ← `{{Today}}`, the rest by the same name).
 3. **Run condition:** `!!{{route_cell}}`
 4. Run on **1 row**. Open `Warning Hits` and check the row arrived with every value.
 5. Then run on the rest. Then run the same rows **again**: `Warning Hits` should not gain duplicates.
@@ -959,13 +980,13 @@ Back in `Companies`:
    - Economic buyer: CISO · Chief Information Security Officer · Head of Information Security · VP of Security · Head of Security Operations · Director of Security Operations · VP of Security Operations
    - Influencer: Trust & Safety Lead · Head of Trust & Safety · Community Manager · Deputy General Counsel · General Counsel
 4. Look at the preview count, then **Import**. Name the table `People`. **Auto-run off.**
-5. **Add as column** from the source cell: `Company Domain` (type URL), `Job Title`, `First Name`, `Full Name`, `LinkedIn Profile` (type URL).
+5. **Add as column** from the source cell: `Company Domain` (type URL), `Job Title`, `First Name`, `Full Name`, `LinkedIn Profile` (type URL). Then add the same `Clean Domain` formula as in Part 2.4, so the lookup in 12.2 compares plain domain with plain domain.
 6. Table settings → **Deduplicate** → `LinkedIn Profile`.
 7. Compare the number of companies in `People` with the rows in `To source`. One domain can match several companies in Clay's data; drop people whose company doesn't come back in 12.2.
 
 ### 12.2 Bring the warning facts to each person
 
-1. **+ Add column** → **Lookup single row in other table** → table `Warning Hits`, match `domain` = `{{Company Domain}}`. Name it `Hit Facts`.
+1. **+ Add column** → **Lookup single row in other table** → table `Warning Hits`, match `domain` = `{{Clean Domain}}`. Name it `Hit Facts`.
 2. From one cell, **Add as column**: `company_name`, `route_cell`, `warning_page_url`, `warning_page_title`, `warning_date`, `channels_named`, `tns_role_title`, `new_security_leader`, `leader_title`, `size_tag`.
 
 ### 12.3 Persona and order (formulas)
@@ -1023,7 +1044,7 @@ The spec says to look up on email, else LinkedIn. The email isn't known yet at t
 ### 13.3 Find the work email
 
 1. **+ Add column** → **Find work email** (Clay's email **waterfall**: it tries several providers in order until one finds an email).
-2. Inputs: `{{Full Name}}`, `{{Company Domain}}`, `{{LinkedIn Profile}}`.
+2. Inputs: `{{Full Name}}`, `{{Clean Domain}}`, `{{LinkedIn Profile}}`.
 3. Providers, as in spec section 3: Prospeo, LeadMagic, Icypeas, Findymail. Put any with your own key first. Turn on **validation**, strict: don't accept "catch-all" or "risky". The spec asks for a second verifier on top: add it as the waterfall's validation step, or as a separate verify column with the same run condition.
 4. **Run condition:** `String({{Email Gate?}}) === "true"`
 5. Run on **1 row**. Read the result: an email and a status.
@@ -1185,6 +1206,7 @@ Watch the Actions counter (top of Clay) before and after each paid step, and wri
 - [ ] Every paid column has a **run condition**.
 - [ ] Every paid column was tested on **1 row** (AI columns on 2 to 3 rows you judged yourself) before running more.
 - [ ] `Excluded Companies` has a plain domain for every confirmed row, and the 8 short names were checked by hand.
+- [ ] Every lookup, search and send reads `{{Clean Domain}}`, and the Part 3.2 test row proved the exclusion lookup and `is_excluded` both work.
 - [ ] `Companies` has no duplicate domains; `Warning Hits` has no duplicate `hit_key`; `People` has no duplicate LinkedIn profile.
 - [ ] No excluded company appears in `Dry-run export`.
 - [ ] Kraken (or another proof row) went through every column, and its result was checked against the real page.
@@ -1215,7 +1237,8 @@ Watch the Actions counter (top of Clay) before and after each paid step, and wri
 | A yes/no gate lets everything through | The formula used `!{{Column}}` on a column Clay stores as the text "false" | Compare as text: `String({{Column}}) !== "true"` |
 | `hiring_tns` always false | The `Find Jobs` paths aren't `jobs` / `title` / `posted_at` | Open the cell and replace the paths with the real ones |
 | `new_security_leader` always false | `Find People` has no start dates | Spec fallback: Enrich Person on matching titles (ask first) |
-| Lookup finds nothing | Domains written differently (`www.acme.com`, `https://acme.com/`) | Retype them plain, or add a formula that strips `https://`, `www.` and the trailing `/` |
+| Lookup finds nothing | Domains written differently (`www.acme.com`, `https://acme.com/`), the lookup reads `Company Domain` instead of `Clean Domain`, or none of your companies is on the list | Point the lookup at `{{Clean Domain}}`, retype the list's domain plain, then run the test row in Part 3.2 |
+| `Excluded Match` fills in but `is_excluded` stays false | The formula reads a field name the lookup doesn't have (`domain` vs `Domain`) | Open the `Excluded Match` cell, read the real field name, and use it in the formula (or pick it with `/`) |
 | Same warning twice in `Warning Hits` | Dedupe wasn't set before the first send | Set dedupe on `hit_key`, delete the duplicates |
 | Email status is "catch-all" or "risky" | The company's mail server accepts everything | Leave it out. The contact can still go LinkedIn only |
 
@@ -1237,3 +1260,5 @@ Found while writing this guide. I didn't edit `workflow-spec.md`. These are for 
 10. **Section 8.3, signal 5 cost:** Find People as an enrichment inside Companies, plus a possible Enrich Person fallback, isn't costed in the spec. Measure it in the test.
 11. **Section 3 and 8.1c, crawl4ai:** the fallback server doesn't exist yet. Until it does, pages Claygent can't read drop out silently. Count them in the `No page text` view and decide whether the server is worth hosting.
 12. **Section 8.0, `unclear` review:** the spec says unclear rows are reviewed by hand but names no place to do it. The guide adds the `Segment unclear` view. Say what happens after review (move to a pass label by hand, or leave out).
+13. **Section 8.6, `Excluded Companies` columns and `is_excluded`:** the spec names the columns `name`, `domain`, `reason`, `source` and reads `{{Excluded Match}}?.domain`. The build guide format uses `Company Name`, `Domain`, `Type`, and a lookup returns the target table's own column names, so `?.domain` would read nothing and let every excluded company through. Pick one set of names and make the formula read the same one. The guide uses `Domain` and `?.Domain`.
+14. **Sections 3 and 8.6, domain format:** the spec doesn't say how domains are written before matching. Find Companies can return `https://www.` addresses, so add a `Clean Domain` step (Part 2.4) and make it the key for the exclusion lookup, the SerpApi `site:` query, `Warning Hits` and the People lookup.
