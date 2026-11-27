@@ -1,26 +1,28 @@
 # Workflow Spec: New Security Leader, First 180 Days
 
-**Status:** STRUCTURE-APPROVED 2026-11-22 · copy pending
+**Status:** STRUCTURE-APPROVED 2026-11-22, routing changed and re-approved 2026-11-27 · E1 approved 2026-11-27 · E2, E3, DM1, DM2 pending
 
-Source idea: idea 9, "New CISO, first 90 days" (Tier 2, New Hire), in `output/campaigns/campaign-strategy.md`. The window was widened to 180 days by the user on 2026-11-22. This is now the main workflow; `output/campaigns/recent-scam-warning-crypto/workflow-spec.md` is paused (too few rows for the Clay test).
+Source idea: idea 9, "New CISO, first 90 days" (Tier 2, New Hire), in `output/campaigns/campaign-strategy.md`. The window was widened to 180 days, then to 12 months, by the user on 2026-11-22. This is now the main workflow; `output/campaigns/recent-scam-warning-crypto/workflow-spec.md` is paused (too few rows for the Clay test).
 
 Structure only. No copy is written here; `/campaign-copy` turns the approved angles into copy.
 
-**Folder name:** the folder keeps the slug `new-ciso-first-90-days` from idea 9, although the window is now 180 days and the titles go beyond CISO. It was already pushed and linked from the build plan, so it was not renamed (user decision 2026-11-22).
+**Folder name:** the folder keeps the slug `new-ciso-first-90-days` from idea 9, although the window is now 12 months and the titles go beyond CISO. It was already pushed and linked from the build plan, so it was not renamed (user decision 2026-11-22).
 
 **Clay readiness review (2026-11-22):** fixes from the build guide's "Things the spec needs to fix" applied with the user's agreement: start date as months, industry as exclude plus segment AI, optional `Still Employed?` gate, Advance volume line, REA named in copy, Contacted matched on LinkedIn URL only. Titles left as they are.
+
+**Routing change (2026-11-27, user decision):** the outside hire vs internal promotion router is removed. It needed the person's previous employer, and Clay's Enrich Person (Snov "enrich person by social v2") returned no ended roles for either test row (test rows 1 and 2): only open roles, the current one plus side roles. With no previous company every row would have been `unknown` and held. The workflow now has **one cell and one angle for every new security leader**: strengthen their defenses against AI-driven impersonation, phishing and scams, tested against what they use today (section 5). Removed: signal 2 (`hire_type`), signal 4 (`previous_company`), the optional `Still Employed?` gate, the held state, `{{previous_company}}` and `{{route_cell}}`. Enrich Person is no longer needed.
 
 ---
 
 ## 1. Mother Intent (Trigger) [ENGINE]
 
-**A company in segments A to D has a CISO or Head of Security who started in the role in the last 180 days.**
+**A company in segments A to D has a CISO or Head of Security who started in the role in the last 12 months.**
 
 - Catalog match: "New leadership (past 90/180 days)" in `knowledge-base/playbooks/workflow-anatomy.md`. Built with Clay Find People, filtering on title and start date.
 - The trigger is about the role (someone new to the job), not about the company's industry. Industry is set in section 2.
 - **Untested signal.** `context/icp/icp.md` lists "a new CISO" under "Kept out of the table (untested)", and `campaign-strategy.md` marks it INFERRED. This workflow tests it; it does not claim the signal is proven. See "How to test the signal" at the end.
 
-Approved by the user 2026-11-22 (180 days).
+Approved by the user 2026-11-22 (180 days). **Widened to 12 months by the user 2026-11-22 during the Clay build** (assignment Step 9 allows widening one filter): with 6 months, only 8 companies passed every gate, Clay's people search limit was reached, and 30 right-title leaders had started more than 6 months ago.
 
 ---
 
@@ -39,8 +41,9 @@ Approved by the user 2026-11-22 (180 days).
 
 **Trigger definition:**
 - Titles (economic buyer, `context/icp/personas.md`): Chief Information Security Officer / CISO, Head of Security, Head of Information Security, VP of Security / VP Information Security, Head of Cyber Defence.
-- Current role at this company, start date within the last 180 days, counted from the day the search runs. In Clay this is **6 months or less in the current role**, because Clay stores start dates as `YYYY-MM`.
+- Current role at this company, start date within the last 12 months, counted from the day the search runs. In Clay this is **12 months or less in the current role**, because Clay stores start dates as `YYYY-MM`.
 - Titles are kept as written (user decision 2026-11-22): "Deputy CISO", "Associate CISO" and "Head of Security Operations" also match the regex in section 4 and count.
+- **Added 2026-11-22 (user decision, during the Clay build):** Chief Security Officer (spelled out, or "CSO" only when the title also says security, because CSO also means Chief Strategy or Sales Officer). The regex also accepts the spelled-out and senior forms of the approved titles: "Vice President", "SVP", "EVP" for VP, and "Head of Cybersecurity" / "Head of Cyber Security" for Head of Security. In the first import only 18 of 498 titles matched; the rest were mostly non-security executives (for example "Executive Vice President", "Senior Vice President Technology") that Clay's title search let through.
 - Internal promotions count: someone promoted into the role is new to it.
 
 **Recipient:** the new security leader. One person per company (the economic buyer in `personas.md`).
@@ -67,8 +70,8 @@ People-first: the trigger happens to a person, so the main table is **People** (
 
 | # | What | Source | Notes |
 |---|---|---|---|
-| 1 | Trigger: new security leaders | Clay Find People: title, company HQ (US, CA, AU), company size 501+, industry, time in current role up to 180 days | Free to search. The start-date filter is **[verify]**. If Find People has none, Clay Enrich Person reads the current role's start date from work history (paid, on title matches only) |
-| 2 | Start date, previous role, LinkedIn URL | Find People result; Clay Enrich Person for the previous role (work history) | Find People usually shows only the current role, so the previous role likely needs Enrich Person, about 1 Action per person **[verify]** |
+| 1 | Trigger: new security leaders | Clay Find People: title, company HQ (US, CA, AU), company size 501+, industry, time in current role up to 12 months | Free to search. The start-date filter is **[verify]**. If Find People has none, Clay Enrich Person reads the current role's start date from work history (paid, on title matches only) |
+| 2 | Start date, LinkedIn URL | Find People result | Free. Enrich Person (previous role) was dropped 2026-11-27 with the routing change: Snov returned no ended roles on 2 of 2 test rows |
 | 3 | Company facts: HQ country, employee count, industry, description | Clay Enrich Company on the person's company domain | Once per company |
 | 4 | Exclusions | `Excluded Companies` table (customers and 7 competitors, keyed on domain) | Reused from Workflow 1 |
 | 5 | Already contacted | `Contacted` table (stands in for the CRM) | Lookup on LinkedIn URL |
@@ -91,38 +94,43 @@ Approved by the user 2026-11-22.
 | HQ and size | Enrich Company: HQ country in {US, CA, AU} and employee count of 501 or more | `Company Gates?` true/false |
 | In the ICP | Segment AI (signal 3) returns `A`, `B`, `C` or `D` | `Segment Pass?` true/false |
 | Not contacted | Lookup in `Contacted` on LinkedIn URL, last 90 days | `Already Contacted?` true/false |
-| Still employed (optional) | Use AI on the Enrich Person work history: does the person still hold this role at this company? Output `YES` / `NO` / `REVIEW`. `YES` or not run passes; `NO` and `REVIEW` hold the row | `Still Employed?` |
+| ~~Still employed (optional)~~ | Removed 2026-11-27: it read the Enrich Person work history, which is no longer run | none |
 
 ### Signals
 
 | # | Signal | Role | How it's read | Output |
 |---|---|---|---|---|
-| 1 | New security leader | **trigger** | Title matches `/\b(ciso\|chief information security officer)\b\|head of (information )?security\|vp,? (of )?(information )?security\|head of cyber defen[cs]e/i` **and** does not match `/interim\|acting\|fractional\|virtual\|vciso\|advis\|consult/i` **and** the current role's start date is within the last 180 days. A start date with month and year only counts as the 1st of that month | `new_security_leader` true/false, `leader_title`, `start_date` |
-| 2 | Hired from outside or promoted inside | **router** | Compare the previous role's company with the current company: same company LinkedIn URL, or same domain, or the same name after lowercasing and removing "inc", "ltd", "llc", "pty", "corp" and punctuation. Same = `internal`. Different = `external`. No previous role found = `unknown` | `hire_type` = `external` / `internal` / `unknown` |
+| 1 | New security leader | **trigger** | Title matches `/\b(ciso\|chief information security officer\|chief security officer)\b\|head of (information \|cyber ?)?security\|head of cyber defen[cs]e\|\b(vp\|svp\|evp\|vice president\|senior vice president\|executive vice president)\b,?( of)? (information \|cyber ?)?security\|\bcso\b.*security\|security.*\bcso\b/i` (widened 2026-11-22, see section 2) **and** does not match `/interim\|acting\|fractional\|virtual\|vciso\|advis\|consult/i` **and** the current role's start date is within the last 12 months. A start date with month and year only counts as the 1st of that month | `new_security_leader` true/false, `leader_title`, `start_date` |
 | 3 | Segment | **context-clause** | Use AI on company name and description. Output JSON: `segment` (`A`, `B`, `C`, `D`, `not_fit`, `unclear`) and `evidence` (an exact quote under 25 words). `not_fit` and `unclear` fail `Segment Pass?` | `segment`. Picks the peer proof line only; never picks the angle |
-| 4 | Previous company | **context-clause** | The company name of the role before the current one (Enrich Person work history) | `previous_company`. Used only in cell A |
 
-No count routes, so no count clusters. Days in role is not used: every leader within 180 days is treated the same.
+Signals 2 (`hire_type`, router) and 4 (`previous_company`) were removed 2026-11-27: no source gave the previous employer. Numbers are kept so the Clay build notes still match.
 
-Approved by the user 2026-11-22 (router option 1: outside hire vs internal promotion; the segment router and the scam warning router were considered and dropped).
+No router and no count routes, so no count clusters. Days in role is not used: every leader within 12 months is treated the same.
+
+Approved by the user 2026-11-22 (router option 1: outside hire vs internal promotion). **Router removed by the user 2026-11-27**; the segment router and the scam warning router stay dropped.
 
 ---
 
 ## 5. Routing matrix with angles [ENGINE]
 
-One axis (`hire_type`), two values. **2 cells plus 1 held state.**
+No router. **1 cell, no held state** (changed 2026-11-27; the old cells A outside hire and B internal promotion needed `hire_type`, which no source could fill).
 
 | Cell | Deterministic read | What it tells us (inferred situation) | The angle it earns |
 |---|---|---|---|
-| **A. Outside hire** | `new_security_leader` = true **and** `hire_type` = `external` | They have just joined a company whose brand they did not defend before. In the first months they are building a picture of the attack surface: which domains, accounts, apps and executives are exposed, and what the team already does about it. They work from inherited reports and tools they did not choose | **An outside map of where `{{company_name}}` is being impersonated right now, as a baseline for their plan.** Doppel gives a new leader that picture without months of work from their team. Proof: the segment peer (`{{peer_proof}}`, from `facts.md`). `{{previous_company}}` may appear once, only to acknowledge the move |
-| **B. Internal promotion** | `new_security_leader` = true **and** `hire_type` = `internal` | They already know the company's impersonation history: they were there for the incidents and know which takedowns dragged on. Now the decision and the budget are theirs for the first time, so they are reviewing inherited vendors and processes and deciding what stays | **Now it's their call: test the current takedown process against Doppel before renewing what they inherited.** A short head-to-head POC (`context/positioning/positioning.md`), with the segment peer's result as the bar. No previous company in this cell |
-| *Held* | `hire_type` = `unknown` | Cannot tell which situation applies | Built, not contacted (`Ready to Contact?` = false). Shown in the "Held" view for a manual check |
+| **New security leader** | `new_security_leader` = true **and** every gate passes | In their first year they set the security plan and review the tools and processes they inherited: brand protection, email security, staff training, manual reports to platforms. Meanwhile attackers use AI to produce fake sites, accounts, ads and deepfakes faster than manual processes keep up (Doppel's framing: "Modern threats operate at machine speed. Traditional defenses don't.", `context/docs/research/voice.md`) | **Find out whether your current defenses keep up with AI-driven impersonation, phishing and scams, and use the answer in your first-year plan.** Doppel finds attacks as connected campaigns and takes them down at the source, and trains staff with deepfake simulations (`context/messaging/messaging.md`, pillars 1, 2 and 4). The ask: a short side-by-side test against what they use today (the two-week POC, `context/positioning/positioning.md`). Proof: the segment peer (`{{peer_proof}}`, from `facts.md`) |
 
-**Branch coverage:** cell A has `{{first_name}}`, `{{company_name}}`, `{{leader_title}}`, `{{previous_company}}`, `{{peer_name}}`, `{{peer_proof}}`. Cell B has the same without `{{previous_company}}`, and its angle does not depend on it. Neither angle infers how the person feels; inference stops at what they are doing.
+**Copy rules for this cell:**
+- Never state or imply that `{{company_name}}` is being impersonated: nothing in the data checks that. Offer to look instead.
+- Never name or guess their current vendor or tools. Say "what you use today".
+- Never promise to prevent every attack. Doppel's own framing is stopping and taking down campaigns.
+- The AI-era line comes only from `context/messaging/facts.md`, "AI-era framing lines" (added 2026-11-27): "machine speed", "Outpace AI-driven attacks", or the About page line. At most one per message.
+- The side-by-side test ask is backed by the REA Group two-week POC line (`facts.md`). The a16z quote is not used: Andreessen Horowitz is an investor, and `facts.md` bars it as customer proof.
 
-**Niche-native test:** "a map of where you're impersonated, as your baseline" only works for a security leader new to a brand; "test the inherited takedown process before you renew it" only works for a leader who has just been handed that vendor decision.
+**Branch coverage:** the one cell has `{{first_name}}`, `{{company_name}}`, `{{leader_title}}`, `{{peer_name}}`, `{{peer_proof}}`. Segment D has a blank `{{peer_proof}}` and the angle still holds without it. The angle infers what the person is doing (setting a plan, reviewing inherited tools), not how they feel.
 
-Approved by the user 2026-11-22.
+**Niche-native test:** "check whether the defenses you inherited keep up, before your first-year plan is set" only works for a security leader who is new to the role; an established leader set that plan years ago.
+
+Approved by the user 2026-11-22 (two cells). **Replaced by one cell, approved by the user 2026-11-27.**
 
 ---
 
@@ -130,13 +138,13 @@ Approved by the user 2026-11-22.
 
 | Variable | Source field | Exists in branches |
 |---|---|---|
-| `{{first_name}}` | Find People: first name, cleaned (capitalised, no emoji or suffix) | A, B |
-| `{{company_name}}` | Enrich Company: company name, cleaned (no "Inc", "Ltd", "LLC", "Pty") | A, B |
-| `{{leader_title}}` | Find People: current title, as written | A, B |
-| `{{previous_company}}` | Enrich Person: company of the previous role, cleaned like `company_name` | A only |
-| `{{peer_name}}` | Formula from `segment`: A = "Advance", B = "Coinbase", C = "REA Group", D = "Notion" | A, B |
-| `{{peer_proof}}` | Formula from `segment`, verbatim from `context/messaging/facts.md`: A = the Advance volume line, "Takedowns went from about 10 a year to over 150 in the first year and 250 in the second" (not the speed line: `facts.md` bans speed races; copy always introduces "Advance, a family-owned holding company"); B = the Coinbase first-person line; C = the REA Group two-week POC line (its approved phrasing says "the company", so copy names REA Group around it); D = blank | A, B (D: blank) |
-| `{{route_cell}}` | Formula: `A` if `hire_type` = `external`, `B` if `internal`, blank if `unknown` | A, B |
+| `{{first_name}}` | Find People: first name, cleaned (capitalised, no emoji or suffix) | All |
+| `{{company_name}}` | Enrich Company: company name, cleaned (no "Inc", "Ltd", "LLC", "Pty") | All |
+| `{{leader_title}}` | Find People: current title, as written | All |
+| `{{peer_name}}` | Formula from `segment`: A = "Advance", B = "Coinbase", C = "REA Group", D = "Notion" | All |
+| `{{peer_proof}}` | Formula from `segment`, verbatim from `context/messaging/facts.md`: A = the Advance volume line, "Takedowns went from about 10 a year to over 150 in the first year and 250 in the second" (not the speed line: `facts.md` bans speed races; copy always introduces "Advance, a family-owned holding company"); B = the Coinbase first-person line; C = the REA Group two-week POC line (its approved phrasing says "the company", so copy names REA Group around it); D = blank | All (D: blank) |
+
+`{{previous_company}}` and `{{route_cell}}` were removed 2026-11-27 with the router.
 
 Rules:
 - Segment D has no approved result in `facts.md` (Notion is logo-drop only, "never imply an outcome"). For D rows `{{peer_proof}}` is blank and copy must read correctly without it. **[open]** Find an approved result for segment D, or accept the name-only mention.
@@ -172,4 +180,56 @@ Rules:
 ## How to test the signal
 
 1. **Data exists (before building, free):** Clay Find People with the section 2 filters. Record the count with titles only, with a 90-day start date, and with 180 days. Open 3 people and check the title and start date on LinkedIn. If there is no start-date filter, use Enrich Person (section 3).
-2. **Signal converts (after sending):** send the same copy to new leaders (under 180 days) and to established leaders (over 1 year) at similar companies, about 100 sends each. Compare reply and meeting rates. Log the result in `knowledge-base/learnings/`; only then can `icp.md` move "new CISO" out of "untested".
+2. **Signal converts (after sending):** send the same copy to new leaders (12 months or less) and to established leaders (over 2 years) at similar companies, about 100 sends each. Compare reply and meeting rates. Log the result in `knowledge-base/learnings/`; only then can `icp.md` move "new CISO" out of "untested".
+
+---
+
+## Copy
+
+Campaign: New Security Leader, First Year. Signal play, research voice. One cell (section 5). Channel: email and LinkedIn, 3 emails and 2 DMs (empty connection request). Timing: day 0 E1, day 1 connection request, DM 1 on accept, day 3 E2, day 10 E3, day 12 DM 2. Sender: `{{sender_name}}` (dry run).
+
+### Email 1 (approved 2026-11-27)
+
+**Subject** (same for the whole thread): `{tools you inherited|first-year security plan|inherited security stack}`
+
+```
+{{first_name}},
+
+{Now that you're running|With you now running} security at {{company_name}}, {my guess is|I'd imagine} you're {deciding|working out} which of the tools you inherited {stay|make the cut}.
+
+Impersonation and phishing {now move|run} at machine speed, so the {real|bigger} question is probably whether those tools keep up.
+
+At Doppel, we find fake accounts, sites and apps using your name and get them taken down at the source.
+
+{{peer_proof}}
+
+{Who handles|Who owns} impersonation takedowns at {{company_name}} today, your team or a vendor?
+
+{{sender_name}}
+```
+
+**`{{peer_proof}}`** (dynamic by `segment`, no spintax; A to D is exhaustive for rows that pass `Segment Pass?`, so no fallback):
+- + SEGMENT A: For Advance, a family-owned holding company, takedowns went from about 10 a year to over 150 in the first year and 250 in the second.
+- + SEGMENT B: With us, Coinbase's Trust & Safety team has taken down over 800 social media accounts and 1000+ fraudulent domains.
+- + SEGMENT C: In a two-week test with REA Group, we found more fake apps than the company had found in the previous year.
+- + SEGMENT D: Notion's security team works with us too. (Name only: `facts.md` has no approved result for Notion.)
+
+Notes: the "machine speed" line is a close paraphrase of the `facts.md` AI-era line, without "Traditional defenses don't" (next to "the tools you inherited" it would read as a jab at their tools). The side-by-side test offer is held for E2 so E1 asks one thing. "POC" is written "two-week test".
+
+**Sample (a made-up segment C lead: Sam at Northwind Pay; real lead data stays out of the repo):**
+
+> **Subject:** tools you inherited
+>
+> Sam,
+>
+> Now that you're running security at Northwind Pay, my guess is you're deciding which of the tools you inherited stay.
+>
+> Impersonation and phishing now move at machine speed, so the real question is probably whether those tools keep up.
+>
+> At Doppel, we find fake accounts, sites and apps using your name and get them taken down at the source.
+>
+> In a two-week test with REA Group, we found more fake apps than the company had found in the previous year.
+>
+> Who handles impersonation takedowns at Northwind Pay today, your team or a vendor?
+>
+> {{sender_name}}

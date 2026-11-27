@@ -4,6 +4,8 @@ A step-by-step guide to building `output/campaigns/new-ciso-first-90-days/workfl
 
 > **Don't skip the checks.** The most common Clay mistake is running a column on 50 rows before checking it worked on 1. Every step below ends with a check. If the check fails, fix it before moving on.
 
+> **Updated 2026-11-27: one cell, no routing.** The spec dropped the outside hire vs internal promotion router: Snov's Enrich Person returned no ended roles for either test row, so no previous employer could be read. Part 6 is no longer built, Part 7 is now one `Cell` column plus `Ready to Contact?`, and Parts 8 to 10 match what was built in the live table. Sections below that still mention cells A and B, `hire_type` or `previous_company` describe the old plan.
+
 Written 2026-11-22. It reuses what worked in the paused crypto build (`output/campaigns/recent-scam-warning-crypto/clay-build/`) and avoids the problems found there (see [When something goes wrong](#when-something-goes-wrong)).
 
 ---
@@ -19,8 +21,8 @@ Written 2026-11-22. It reuses what worked in the paused crypto build (`output/ca
 - [Part 3. Free gates on each person](#part-3-free-gates-on-each-person)
 - [Part 4. Companies table](#part-4-companies-table)
 - [Part 5. Bring company facts back to each person](#part-5-bring-company-facts-back-to-each-person)
-- [Part 6. Where they worked before](#part-6-where-they-worked-before)
-- [Part 7. Route each person to a cell](#part-7-route-each-person-to-a-cell)
+- [Part 6. Where they worked before (not built)](#part-6-where-they-worked-before-not-built-dropped-2026-11-27)
+- [Part 7. Gate each person (one cell)](#part-7-gate-each-person-one-cell)
 - [Part 8. Find and verify the work email](#part-8-find-and-verify-the-work-email)
 - [Part 9. Copy variables](#part-9-copy-variables)
 - [Part 10. Views for the operator](#part-10-views-for-the-operator)
@@ -34,7 +36,7 @@ Written 2026-11-22. It reuses what worked in the paused crypto build (`output/ca
 
 ## What you are building
 
-The spec says: find CISOs and Heads of Security at companies with HQ in the US, Canada or Australia and 501+ staff, who **started in the role in the last 180 days**. Keep only companies in Doppel's segments A to D (investment firms, crypto, consumer apps, tech and SaaS), never Doppel's customers or competitors. Then sort each person into one of 2 cells: **A, hired from outside**, or **B, promoted inside**. If you can't tell which, the person is **held**. Find their work email. Nothing is sent: copy is not written yet, and this is a dry run.
+The spec says: find CISOs and Heads of Security at companies with HQ in the US, Canada or Australia and 501+ staff, who **started in the role in the last 180 days**. Keep only companies in Doppel's segments A to D (investment firms, crypto, consumer apps, tech and SaaS), never Doppel's customers or competitors. Every person who passes gets the same angle (one cell, since 2026-11-27): do their current defenses keep up with AI-driven impersonation, phishing and scams? Find their work email. Nothing is sent: copy is not written yet, and this is a dry run.
 
 You will build **4 tables** inside **1 workbook**:
 
@@ -49,9 +51,9 @@ Why this shape:
 
 What a finished row in **Security Leaders** looks like, reading left to right (made-up values):
 
-| Person | Title | Company | Started | HQ | Segment | Previous company | Cell | Ready? | Email | Peer |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Sam R. | Chief Information Security Officer | Northwind Pay | 2026-07 | United States | B | Contoso Bank | A | Yes | sam@northwind… | Coinbase |
+| Person | Title | Company | Started | HQ | Segment | Cell | Ready? | Email | Peer |
+|---|---|---|---|---|---|---|---|---|---|
+| Sam R. | Chief Information Security Officer | Northwind Pay | 2026-07 | United States | B | new_security_leader | Yes | sam@northwind… | Coinbase |
 
 ---
 
@@ -399,6 +401,8 @@ decided the label). No Markdown and no extra fields.
 
 ### 4.6 `segment_label` and `Segment Pass?` (free)
 
+> Live build: this column is named **`Segment Segment`** (in both tables). Later parts use that name.
+
 The AI answer sometimes arrives as JSON text inside a `Response` field instead of separate fields (it did in the crypto build). This formula works either way.
 
 | Column | Plain English | Formula |
@@ -426,79 +430,37 @@ In `Security Leaders`:
 
 ---
 
-## Part 6. Where they worked before
+## Part 6. Where they worked before (not built: dropped 2026-11-27)
 
-### 6.1 `Enrich Person`
+The old plan read the previous employer from **Enrich Person** to tell outside hires from internal promotions. In the live build, Snov ("Enrich person from LinkedIn URL") was run on 2 test rows and returned only open roles (`currentJob`) and an empty `previousJob` list, so no previous employer could be read. The spec removed the router, `hire_type`, `previous_company` and `Still Employed?`.
 
-**Why:** spec section 4, signal 2. The cell depends on whether the person came from another company or was promoted inside, and Find People usually shows only the current job.
-
-1. **+ Add column** → **Enrich Person** (from LinkedIn profile). Input: `/` → **LinkedIn Profile**.
-2. **Run condition:** `String({{Pass Person Gates?}}) === "true" && String({{Company Gates?}}) === "true" && String({{Segment Pass?}}) === "true"`. Don't pay to enrich people at companies that already failed.
-3. Run on **1 row**. Open the cell and find the **list of past jobs** (often called `experience` or `experiences`). Note which field holds the company name, which holds the company domain or LinkedIn URL, and which marks the current job.
-4. Then run on the rest.
-
-**Cost:** about **1 Action per person**.
-
-### 6.2 `Previous Company` and `Previous Domain`
-
-Use the formula AI helper. Plain English: *"From the Enrich Person result, take the most recent job that is not the current job. Return its company name."* Then the same for its company domain.
-
-The formula will look roughly like this. **The field names depend on what your Enrich Person cell shows, so let the AI helper write it from the real cell:**
-```javascript
-{{Enrich Person}}?.experience?.find(e => !e.is_current)?.company_name || ""
-```
-
-> Check one internal promotion by hand: LinkedIn sometimes groups several roles at one company under one entry. If the "previous job" for someone you know was promoted is their earlier title at the same company, the formula is right.
-
-### 6.3 `hire_type`
-
-- **Plain English:** *"unknown if Previous Company and Previous Domain are both empty. internal if Previous Domain equals Clean Domain, or if Previous Company equals Company Name after lowercasing and removing inc, ltd, llc, pty, corp and punctuation. Otherwise external."*
-- **Formula:**
-```javascript
-!{{Previous Company}} && !{{Previous Domain}} ? "unknown" : ((!!{{Previous Domain}} && String({{Previous Domain}}).toLowerCase().replace("www.", "") === {{Clean Domain}}) || String({{Previous Company}} || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b(inc|ltd|llc|pty|corp)\b/g, "").trim() === String({{Company Name}} || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\b(inc|ltd|llc|pty|corp)\b/g, "").trim()) ? "internal" : "external"
-```
-- **Check:** pick one person whose LinkedIn shows a move from another company (`external`) and one promoted inside (`internal`), if you have one.
-**Cost:** free.
-
-### 6.4 `Still Employed?` (optional, recommended)
-
-**Why:** search data can lag. One AI check confirms they still hold the job before you look up an email. Not in the spec; see [Things the spec needs to fix](#things-the-spec-needs-to-fix).
-
-1. **+ Add column** → **Use AI**. Name it `Still Employed?`.
-2. Prompt: *"Here is a person's work history: {{Enrich Person}}. Are they currently employed at the company with domain {{Clean Domain}} as {{Job Title}} or a similar security leadership title? Answer YES, NO or REVIEW (REVIEW if the evidence is unclear)."* Replace the 3 `{{...}}` with chips.
-3. Output format: **JSON**, one field `response`, one of `YES`, `NO`, `REVIEW`.
-4. **Run condition:** `{{hire_type}} === "external" || {{hire_type}} === "internal"`
-5. Run on **2 rows**, read both answers against LinkedIn, then the rest.
-
-**Cost:** about **1 Action plus a small AI cost per person**. Skip it if Actions are tight; the `Ready to Contact?` formula accepts a blank.
+What is left in the table: the Enrich Person column, `Name`, `Industry`, `Locality`, `Previous Company` and `Previous Domain`, in the grey group "Previous job (not used since 2026-11-27)". Don't run Enrich Person on more rows.
 
 ---
 
-## Part 7. Route each person to a cell
+## Part 7. Gate each person (one cell)
 
-### 7.1 `route_cell`
-
-The spec's 2 cells (section 5).
-
-- **Plain English:** *"A if hire_type is external, B if hire_type is internal, blank otherwise."*
-- **Formula:**
-```javascript
-{{hire_type}} === "external" ? "A" : {{hire_type}} === "internal" ? "B" : ""
-```
-
-### 7.2 `Ready to Contact?`
+### 7.1 `Ready to Contact?`
 
 Every check from the spec in one column. Only rows with **true** get an email lookup.
 
-- **Plain English:** *"True if all of these are true: Pass Person Gates, Company Gates, Segment Pass, route_cell is A or B, and Still Employed is YES or blank."*
+- **Plain English:** *"True if Pass person gates, Company Gates? and Segment Pass? are all true."*
 - **Formula:**
 ```javascript
-String({{Pass Person Gates?}}) === "true" && String({{Company Gates?}}) === "true" && String({{Segment Pass?}}) === "true" && ["A", "B"].includes({{route_cell}}) && (String({{Still Employed?}}?.response || "").indexOf("YES") > -1 || String({{Still Employed?}} || "") === "")
+String({{Pass person gates}}) === "true" && String({{Company Gates?}}) === "true" && String({{Segment Pass?}}) === "true"
 ```
 
-> **Held rows** (`hire_type` = unknown) stay in the table with `route_cell` blank and `Ready to Contact?` false. That's the spec's "built, not contacted" rule.
+### 7.2 `Cell`
 
-**Check:** filter `Ready to Contact?` = true. Open every row. Would you be happy for each person to get this campaign? Count them: this is the number that matters for the assignment's 20 rows.
+The spec has one cell, so every row gets a value:
+
+- **Plain English:** *"new_security_leader if Ready to Contact? is true, otherwise not_contacted."*
+- **Formula:**
+```javascript
+String({{Ready to Contact?}}) === "true" ? "new_security_leader" : "not_contacted"
+```
+
+**Check:** filter `Ready to Contact?` = true. Open every row. Would you be happy for each person to get this campaign? Count them: this is the number that matters for the assignment's 20 rows. (Live build, 2026-11-27: 8 of 536.)
 **Cost:** free.
 
 ---
@@ -516,7 +478,7 @@ String({{Pass Person Gates?}}) === "true" && String({{Company Gates?}}) === "tru
 5. **Run condition:** `String({{Ready to Contact?}}) === "true"`
 6. Note the Actions and Data Credits. Run on **1 row**. Read the result: an email plus a status such as "valid".
 7. Then run on the rest of the `Ready to Contact?` rows.
-8. From the waterfall, **Add as column**: `Work Email` (type Email) and `Email Status`.
+8. From the waterfall, **Add as column**: `Work Email` (type Email). (Live build: the waterfall fills `Work Email` only when that step's validator marks the email `verified`, and it has no `Email Status` output, so `Email Verified?` below reads the validators instead.)
 
 **Cost:** Actions plus Data Credits **for each provider step that actually runs**.
 
@@ -525,7 +487,8 @@ String({{Pass Person Gates?}}) === "true" && String({{Company Gates?}}) === "tru
 | Column | Plain English | Formula |
 |---|---|---|
 | `Email Matches Company?` | True if the part of Work Email after the @ equals Clean Domain, or ends with "." plus Clean Domain | `!!{{Work Email}} && (String({{Work Email}}).toLowerCase().split("@")[1] === {{Clean Domain}} \|\| String({{Work Email}}).toLowerCase().split("@")[1].endsWith("." + {{Clean Domain}}))` |
-| `Send Ready?` | True if Ready to Contact is true, Email Status is valid, and Email Matches Company is true | `String({{Ready to Contact?}}) === "true" && String({{Email Status}} \|\| "").toLowerCase() === "valid" && String({{Email Matches Company?}}) === "true"` |
+| `Email Verified?` | True if Work Email is set and one of the waterfall's validator columns marked that same email as verified | `!!{{Work Email}} && [{{Validate Findymail}}, {{Validate Hunter}}, (every validator)].some(v => !!v && v?.verified === true && String(v?.email \|\| "").toLowerCase() === String({{Work Email}}).toLowerCase())` |
+| `Send Ready?` | True if Ready to Contact, Email Verified and Email Matches Company are all true | `String({{Ready to Contact?}}) === "true" && String({{Email Verified?}}) === "true" && String({{Email Matches Company?}}) === "true"` |
 
 **Check:** every `Send Ready?` row has a valid email at the company's own domain. Mismatches (for example an email at a parent company's domain) go to the `Needs review` view, not to sending.
 **Cost:** free.
@@ -534,30 +497,29 @@ String({{Pass Person Gates?}}) === "true" && String({{Company Gates?}}) === "tru
 
 ## Part 9. Copy variables
 
-**Why:** spec section 6. Copy is not written yet (`/campaign-copy` comes next), so this build makes the **variables** only, not email lines. Each one stays blank unless `Ready to Contact?` is true.
+**Why:** spec section 6. Email 1 is approved (spec `## Copy`); this build makes the **variables**, not whole email lines. Each one stays blank unless `Ready to Contact?` is true.
 
 | Column | Plain English | Formula |
 |---|---|---|
 | `first_name` | First Name with the first letter capitalised, blank if not ready | `String({{Ready to Contact?}}) !== "true" ? "" : (String({{First Name}} \|\| "").trim().charAt(0).toUpperCase() + String({{First Name}} \|\| "").trim().slice(1).toLowerCase())` |
-| `company_name` | Company Name without Inc, Ltd, LLC, Pty or Corp at the end, blank if not ready | `String({{Ready to Contact?}}) !== "true" ? "" : String({{Company Name}} \|\| "").replace(/,?\s+(inc\|ltd\|llc\|pty\|corp)\.?$/i, "").trim()` |
+| `company_name` | Company (from Find People) without Inc, Ltd, LLC, Pty or Corp at the end, blank if not ready | `String({{Ready to Contact?}}) !== "true" ? "" : String({{Company}} \|\| "").replace(/,?\s+(inc\|ltd\|llc\|pty\|corp)\.?$/i, "").trim()` |
 | `leader_title` | Job Title as written, blank if not ready | `String({{Ready to Contact?}}) !== "true" ? "" : String({{Job Title}} \|\| "")` |
-| `previous_company` | Previous Company cleaned like company_name, only in cell A | `String({{Ready to Contact?}}) !== "true" \|\| {{route_cell}} !== "A" ? "" : String({{Previous Company}} \|\| "").replace(/,?\s+(inc\|ltd\|llc\|pty\|corp)\.?$/i, "").trim()` |
-| `peer_name` | Advance for A, Coinbase for B, REA Group for C, Notion for D | `String({{Ready to Contact?}}) !== "true" ? "" : ({"A": "Advance", "B": "Coinbase", "C": "REA Group", "D": "Notion"})[{{segment_label}}] \|\| ""` |
+| `peer_name` | Advance for A, Coinbase for B, REA Group for C, Notion for D | `String({{Ready to Contact?}}) !== "true" ? "" : ({"A": "Advance", "B": "Coinbase", "C": "REA Group", "D": "Notion"})[String({{Segment Segment}} \|\| "").trim()] \|\| ""` |
 
-### `peer_proof` (routes on segment_label)
+### `peer_proof` (routes on Segment Segment)
 
-The text is copied **exactly** from `context/messaging/facts.md`. Don't edit it here: change `facts.md` first, then this formula.
+The text is the **approved Email 1 proof line** for each segment (spec `## Copy`, from `context/messaging/facts.md`). Don't edit it here: change the spec's copy first, then this formula.
 
-- **Plain English:** *"If Ready to Contact is false, leave blank. If segment_label is A, write the Advance volume line. If B, the Coinbase first-person line. If C, the REA Group POC line. If D, leave blank."*
+- **Plain English:** *"If Ready to Contact is false, leave blank. A: the Advance line. B: the Coinbase line. C: the REA Group line. D: the Notion name-only line."*
 - **Formula:**
 ```javascript
 String({{Ready to Contact?}}) !== "true" ? "" :
-({{segment_label}} === "A") ? "Takedowns went from about 10 a year to over 150 in the first year and 250 in the second" :
-({{segment_label}} === "B") ? "With us, Coinbase's Trust & Safety team has taken down over 800 social media accounts and 1000+ fraudulent domains." :
-({{segment_label}} === "C") ? "In a two-week POC, Doppel found more fake apps than the company had found in the previous year" :
-""
+(String({{Segment Segment}} || "").trim() === "A") ? "For Advance, a family-owned holding company, takedowns went from about 10 a year to over 150 in the first year and 250 in the second." :
+(String({{Segment Segment}} || "").trim() === "B") ? "With us, Coinbase's Trust & Safety team has taken down over 800 social media accounts and 1000+ fraudulent domains." :
+(String({{Segment Segment}} || "").trim() === "C") ? "In a two-week test with REA Group, we found more fake apps than the company had found in the previous year." :
+(String({{Segment Segment}} || "").trim() === "D") ? "Notion's security team works with us too." : ""
 ```
-- **Check:** one row per segment you have. A segment D row shows `Notion` as `peer_name` and a blank `peer_proof`: Notion is logo-only in `facts.md`, so no result may be implied.
+- **Check:** one row per segment you have. Live build: 5 C rows (REA Group) and 3 D rows (Notion).
 
 > Copy rules for later: Advance is always introduced as "Advance, a family-owned holding company" (`facts.md`). Write this in the copy, not in the variable.
 
@@ -573,14 +535,16 @@ In `Security Leaders`, create these views (view dropdown at the top → **+ New 
 
 | View | Filter | Who uses it |
 |---|---|---|
-| `Ready to send` | `Send Ready?` = true | Whoever loads the sequencer once copy is approved |
-| `Held` | `Pass Person Gates?` = true AND (`hire_type` = unknown OR `segment_label` = unclear) | A person checks these by hand |
-| `Needs review` | `Ready to Contact?` = true AND `Send Ready?` = false | No email found, invalid email, or the email's domain doesn't match |
-| `Dropped` | `Pass Person Gates?` = false OR `Company Gates?` = false OR `segment_label` = not_fit | Spot-checking the gates |
+| `Ready to send` | `Send Ready?` = true | Whoever loads the sequencer once copy is approved (live: 8) |
+| `Needs review` | `Ready to Contact?` = true AND `Send Ready?` = false | No email found, not verified, or the domain doesn't match (live: 0) |
+| `Held` | `Pass person gates` = true AND `Segment Segment` = unclear | A person checks these by hand (live: 0) |
+| `Dropped` | `Cell` = not_contacted | Spot-checking the gates (live: 528) |
 
-In `Ready to send`, hide helper formulas (`Months in Role`, `Contacted Match`…) and keep: name, title, company, `route_cell`, `segment_label`, `Work Email`, and the Part 9 variables. **Don't hide paid columns or lookups**: they show where the data came from.
+The true/false columns are text formulas, so the filters use "is" `true` / `false` (or `Cell`), not "is checked". `Company Gates?` holds real true/false values, which is why `Dropped` filters on `Cell`.
 
-Group the columns in the order of this guide (Clay: select columns → right-click → **Group**): Source, Person gates, Company facts, Previous job, Routing, Email, Variables. Paste each formula's plain-English line into its column description.
+In `Ready to send`, hide helper formulas (`Months in Role`, `Contacted Match`…) and keep: name, title, company, `Cell`, `Segment Segment`, `Work Email`, and the Part 9 variables. **Don't hide paid columns or lookups**: they show where the data came from.
+
+Group the columns in the order of this guide (Clay: select columns → right-click → **Group**): Person (Find People), Free checks, Company checks, Routing, the email waterfall (its own group, left as Clay built it), Email checks, Copy variables, then the grey Previous job group (not used). Paste each formula's plain-English line into its column description.
 
 ---
 
@@ -589,8 +553,8 @@ Group the columns in the order of this guide (Clay: select columns → right-cli
 **Build nothing that sends.** The spec (section 7) says this is a dry run: no sequencer or LinkedIn tool is chosen, and copy is pending.
 
 1. Open the `Ready to send` view.
-2. For one cell A row and one cell B row, write the variables out in order (first name, company, title, previous company for A, peer name, peer proof) and read them aloud. Does each read naturally? Is anything blank that shouldn't be?
-3. Write the funnel in the work log: people found (Part 2.3), imported, passed person gates, companies, passed company gates, passed segment, routed A, routed B, held, Ready to Contact, Send Ready. Plus the Actions and Data Credits used.
+2. For one row per segment, write the variables out in order (first name, company, title, peer name, peer proof) and read them inside Email 1 (spec `## Copy`). Does each read naturally? Is anything blank that shouldn't be?
+3. Write the funnel in the work log: people found (Part 2.3), imported, passed person gates, companies, passed company gates, passed segment, held, Ready to Contact, Send Ready. Plus the Actions and Data Credits used.
 
 > If you export a CSV for review, keep it **out of the repo**: no lead data (names, emails) goes into Git. The work log gets counts only.
 
@@ -609,7 +573,7 @@ Paid, and only on rows that passed every check before it:
 | Enrich Company (4.3) | Each company with a passing person | about 1 Action per company |
 | Segment (Use AI) (4.5) | Companies that pass `Company Gates?` | about 1 Action + a small AI cost per company |
 | Enrich Person (6.1) | People at segment-pass companies | about 1 Action per person |
-| Still Employed? (6.4, optional) | People with `hire_type` external or internal | about 1 Action + a small AI cost per person |
+| Enrich Person (6, dropped 2026-11-27) | Was run on 2 rows only; not run further | 0.6 credits recorded for the 2 rows |
 | Email waterfall (8.1) | `Ready to Contact?` rows only | Actions + Data Credits per provider step that runs |
 
 **Example for the 50-person test** (made-up but typical numbers): say 42 people pass Part 3 at 40 companies, 34 companies pass `Company Gates?`, 26 pass `Segment Pass?`, and 24 of those people get a known `hire_type`. That's about 40 (Enrich Company) + 34 (Segment) + 27 (Enrich Person) + 24 (Still Employed) + (24 x 1 to 4 waterfall steps) ≈ **150 to 200 Actions**, plus some Data Credits for emails and AI.
@@ -625,7 +589,7 @@ Watch the Actions counter (top of Clay) before and after each paid step and writ
 - [ ] Every paid column was tested on **1 row** (AI columns: 2 or 3 rows) and the cell was read before running more.
 - [ ] `Companies` has no duplicate domains; `Security Leaders` has no duplicate LinkedIn profiles.
 - [ ] No company from `Excluded Companies` appears in `Ready to send`.
-- [ ] Held rows (`hire_type` unknown) are not `Ready to Contact?`.
+- [ ] Held rows (`Segment Segment` = unclear) are not `Ready to Contact?`.
 - [ ] At least **20 rows** reached `Ready to Contact?` (the assignment bar). If not, import more people in Part 2 and run the same columns on the new rows only.
 - [ ] Every formula column has its plain-English description.
 - [ ] Nothing was sent and no sequencer is connected.
@@ -646,7 +610,7 @@ Watch the Actions counter (top of Clay) before and after each paid step and writ
 | The run menu only offers "Run first 10 rows" or "Run N empty rows" | That's Clay's menu | Use "Run N empty or out-of-date rows"; the run condition skips the rest. Or filter first, select the rows, then **Run selected rows** |
 | `Clean Domain` loses ".com" | A regex got mangled when pasted | Use the Part 3.1 formula, which has no regex |
 | Lookup finds nothing | The two domains are written differently | Compare side by side; both should be plain like `acme.com` |
-| `Previous Company` is blank for most rows | The field name in your formula doesn't match the Enrich Person cell | Open the cell and point the formula at the real field |
+| `Previous Company` is blank for most rows | Snov's `previousJob` list is empty (live build, 2 of 2 rows). This is why Part 6 was dropped | Don't rebuild it; the spec has one cell |
 | Email status is "catch-all" or "risky" | The company's mail server accepts everything | Leave it out. Don't send to unverified emails |
 | The Actions counter goes up between readings | Refunds, a top-up, or a lag in the counter | Use Settings → Usage for real costs |
 

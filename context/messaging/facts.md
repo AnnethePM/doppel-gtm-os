@@ -4,7 +4,7 @@ The ONLY source of names, numbers and claims for prospect-facing copy (`/campaig
 
 This is a GTME cohort exercise built from public data. Nothing is sent in Doppel's name (`context/docs/gtm-system.md`, Step 8). "Approved by" means approved for this exercise by the repo owner, not by Doppel.
 
-**Last updated:** 2026-11-13 by the repo owner (names rule) and Claude (entries from the research)
+**Last updated:** 2026-11-27 by Claude (AI-era framing lines, approved by the repo owner); before that 2026-11-13 by the repo owner (names rule) and Claude (entries from the research)
 
 ---
 
@@ -23,6 +23,22 @@ The lead-in is verbatim; the tail may adapt per route.
 
 - **Variant A:** "At Doppel, we find fake accounts, sites and apps using your name and get them taken down at the source."
   Source: coverage of "web, social, messaging, ads, app stores, email, and dark web signals" and takedowns across "registrars, social platforms, ad networks, and telcos" (`context/docs/research/company.md`); "takes them down at the source" is the core message in `messaging.md`. Revised 2026-11-13 after the human test (was "Doppel finds ... using a brand's name and takes them down with the social platform, registrar or ad network directly"). Approved when Email 1 is approved.
+
+## AI-era framing lines (exact phrasings)
+
+Added 2026-11-27 for Workflow 2's single angle (`output/campaigns/new-ciso-first-90-days/workflow-spec.md`, section 5). Doppel's own words, quoted exactly. They frame the threat; they are not results and never stand in for proof.
+
+| Line | Approved phrasing | Source | Approved by / date |
+|---|---|---|---|
+| Machine speed | "Modern threats operate at machine speed. Traditional defenses don't." | https://www.doppel.com/ (homepage), in `context/docs/research/voice.md` | Repo owner, 2026-11-27 |
+| Outpace | "Outpace AI-driven attacks." (the first part of the homepage line; the rest lists product names) | Same | Repo owner, 2026-11-27 |
+| What Doppel protects against | Doppel "protects individuals and brands from AI-powered impersonation, phishing, fraud, and social engineering" | https://www.doppel.com/company/about-us, in `voice.md` | Repo owner, 2026-11-27 |
+
+Rules for these lines:
+- Use at most one per message, quoted or closely paraphrased, never with a number added.
+- "Traditional defenses" means defenses in general. Never point it at the prospect's own vendor or team (iron law 14, the insult test).
+- Not added: "Legacy vendors fail at defending emerging channels." (homepage). It criticizes competitors, which is banned below.
+- Not added: the a16z two-week POC quote (Zane Lackey, `customers.md`). Andreessen Horowitz is an investor, and "Proof caveats" below bars it as customer proof. For the side-by-side test ask, use the REA Group two-week POC line instead.
 
 Product one-liner (context, not copy): "The Agentic Social Engineering Defense Platform" unifying "Digital Risk Protection, Human Risk Management, and Email Security" (`voice.md`).
 
