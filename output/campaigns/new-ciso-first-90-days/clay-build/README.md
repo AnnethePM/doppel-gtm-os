@@ -44,3 +44,12 @@ Below the assignment's bar of 20 rows. Kept at 8 by the user's decision (2026-11
 | **Total** | | **21.1** |
 
 Searches, lookups, Send table data and formulas recorded no cost. No lead data (names, emails, CSV exports) is kept in this repo.
+
+## Stretch steps (2026-11-27)
+
+| Step | Status |
+|---|---|
+| 11. Email 1 lines as formulas | Done: `e1_line1`, `e1_line5` (line 4 is `peer_proof`; lines 2 and 3 stay in the sequencer template). Checked on one segment C and one segment D row |
+| 12. Claygent fallback | Built: `Segment (web fallback)` in `Companies`, runs only when Segment is unclear or the description is empty (0 rows today, not run) |
+| 13. Satellite table | Blocked until 2026-12-01: Clay's monthly search-result limit. Scope view `Segment pass (satellite scope)` is ready |
+| 14. Sequencer step | Skipped for now (user decision): no sender accounts, sequencer not chosen yet |
