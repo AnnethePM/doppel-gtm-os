@@ -48,7 +48,8 @@ Every file in the repo, except `.claude/skills/` and `tools/`, which are listed 
 
 **Campaigns** (`output/campaigns/`)
 - `campaign-strategy.md`: 20 outbound campaign ideas, ranked by signal strength and data ease (2026-11-13)
-- `recent-scam-warning-crypto/workflow-spec.md`: Workflow 1 spec (STRUCTURE-APPROVED 2026-11-18 after the Clay readiness changes, copy pending)
+- `recent-scam-warning-crypto/workflow-spec.md`: Workflow 1 spec (PAUSED 2026-11-22; was STRUCTURE-APPROVED 2026-11-18, copy pending); `clay-build/` holds its Clay build guide and flow diagram
+- `new-ciso-first-90-days/workflow-spec.md`: Workflow 2 spec, new security leader in the last 12 months (COPY-APPROVED 2026-11-29: 3 emails, 2 LinkedIn DMs); `clay-build/` holds its Clay build guide, flow diagram and `README.md` (table links, funnel, credits)
 
 **Playbooks** (`knowledge-base/playbooks/`, from the GTM Starter Kit)
 - `signal-matrix-framework.md`, `workflow-anatomy.md`: targeting and workflow method

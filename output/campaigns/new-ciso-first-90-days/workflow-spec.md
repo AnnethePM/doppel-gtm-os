@@ -1,6 +1,6 @@
 # Workflow Spec: New Security Leader, First 180 Days
 
-**Status:** STRUCTURE-APPROVED 2026-11-22, routing changed and re-approved 2026-11-27 · E1 approved 2026-11-27 · E2, E3, DM1, DM2 pending
+**Status:** COPY-APPROVED 2026-11-29 · STRUCTURE-APPROVED 2026-11-22, routing changed and re-approved 2026-11-27 · E1 approved 2026-11-27 · E2, E3, DM1, DM2 approved 2026-11-29
 
 Source idea: idea 9, "New CISO, first 90 days" (Tier 2, New Hire), in `output/campaigns/campaign-strategy.md`. The window was widened to 180 days, then to 12 months, by the user on 2026-11-22. This is now the main workflow; `output/campaigns/recent-scam-warning-crypto/workflow-spec.md` is paused (too few rows for the Clay test).
 
@@ -233,3 +233,109 @@ Notes: the "machine speed" line is a close paraphrase of the `facts.md` AI-era l
 > Who handles impersonation takedowns at Northwind Pay today, your team or a vendor?
 >
 > {{sender_name}}
+
+### Email 2 (approved 2026-11-29)
+
+Day 3, same thread (subject "Re:" plus the E1 subject). Adds the side-by-side test held back from E1. Static: no dynamic lines, no proof line (segment C already saw REA Group in E1).
+
+```
+{{first_name}},
+
+{One way to answer that|A simple way to test that} question: {run us side by side with|put us next to} what you use today for two weeks.
+
+We'd {search|check} social, domains and app stores for anything using {{company_name}}'s name, and you'd compare what each side {finds|turns up}.
+
+{That gives you|You'd come away with} a clear answer for your plan, either way.
+
+{Would a test like that be useful|Would that help}?
+
+{{sender_name}}
+```
+
+Notes: two weeks matches the REA Group two-week POC (`context/messaging/facts.md`, `context/positioning/positioning.md`); the channels come from Doppel's coverage list (`context/docs/research/company.md`). "Either way" keeps the insult test: it does not assume their current tools lose.
+
+### Email 3 (approved 2026-11-29)
+
+Day 10, same thread. Adds the people side (pillar 4, `context/messaging/messaging.md`) and closes on the referral CTA (`facts.md`, CTA ladder).
+
+```
+{{first_name}},
+
+{One more piece|The other half of this} for {this year's plan|your plan this year}: your own people.
+
+{As well as|Besides} taking down fake accounts and sites, Doppel {protects people|defends staff} from AI-powered impersonation, with deepfake simulations and training so {staff|your team} {learn to spot|practice spotting} a fake executive before an attacker tries it for real.
+
+{Does staff security training sit with your team|Is staff security training on your side}, or should I {ask|talk to} someone else?
+
+{{sender_name}}
+```
+
+Notes: the AI-era line is the About page phrasing in `facts.md` (the only one in E3). No simulation numbers: the "9 min" and "100%" figures in `messaging.md` are not in `facts.md`.
+
+### LinkedIn (approved 2026-11-29)
+
+**Connection request** (day 1): empty, no note.
+
+**DM 1** (on accept):
+
+```
+{{first_name}}, is {reviewing|a review of} your impersonation and phishing defenses part of your first-year plan, or {already done|already behind you}?
+```
+
+**DM 2** (day 12):
+
+```
+Asking because we run two-week side-by-side tests against what teams use today. {Happy|Glad} to set one up for {{company_name}} if {useful|it helps}.
+```
+
+Notes: DM 1 is an either/or question about plans, answerable by a stranger. DM 2 has no proof point so segment C does not see REA Group a second time.
+
+### Assembled sample: full sequence (made-up segment C lead, Sam at Northwind Pay; first spintax option)
+
+> **Email 1, day 0. Subject:** tools you inherited
+>
+> Sam,
+>
+> Now that you're running security at Northwind Pay, my guess is you're deciding which of the tools you inherited stay.
+>
+> Impersonation and phishing now move at machine speed, so the real question is probably whether those tools keep up.
+>
+> At Doppel, we find fake accounts, sites and apps using your name and get them taken down at the source.
+>
+> In a two-week test with REA Group, we found more fake apps than the company had found in the previous year.
+>
+> Who handles impersonation takedowns at Northwind Pay today, your team or a vendor?
+>
+> {{sender_name}}
+
+> **LinkedIn, day 1:** empty connection request. **DM 1 on accept:** Sam, is reviewing your impersonation and phishing defenses part of your first-year plan, or already done?
+
+> **Email 2, day 3. Subject:** Re: tools you inherited
+>
+> Sam,
+>
+> One way to answer that question: run us side by side with what you use today for two weeks.
+>
+> We'd search social, domains and app stores for anything using Northwind Pay's name, and you'd compare what each side finds.
+>
+> That gives you a clear answer for your plan, either way.
+>
+> Would a test like that be useful?
+>
+> {{sender_name}}
+
+> **Email 3, day 10. Subject:** Re: tools you inherited
+>
+> Sam,
+>
+> One more piece for this year's plan: your own people.
+>
+> As well as taking down fake accounts and sites, Doppel protects people from AI-powered impersonation, with deepfake simulations and training so staff learn to spot a fake executive before an attacker tries it for real.
+>
+> Does staff security training sit with your team, or should I ask someone else?
+>
+> {{sender_name}}
+
+> **DM 2, day 12:** Asking because we run two-week side-by-side tests against what teams use today. Happy to set one up for Northwind Pay if useful.
+
+Before launch: a final manual read against `knowledge-base/playbooks/copy-iron-laws.md`. Nothing is sent (dry run, section 7).
