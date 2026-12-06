@@ -502,13 +502,13 @@ Branch order: the first match ends the workflow, and clear disqualifiers go firs
 
 HubSpot workflow numbering in this step (1 to 3) is separate from the outbound campaign called Workflow 2 (`output/campaigns/new-ciso-first-90-days/`); this one only reuses that campaign's Clay workbook.
 
-Built 2026-12-05 and 2026-12-06 in HubSpot (workflow "WF2 Demo booked (test)") and Clay (table `ICP Fit Check`, `t_0tpl0fm5WZ4C98zWD2G`, Workflow 2 workbook). Uses a test-only meeting link; not published with Doppel branding.
+Built 2026-12-05 and 2026-12-06 in HubSpot (workflow "WF2 Demo booked (test)") and Clay (table `ICP Fit Check`, Workflow 2 workbook). Uses a test-only meeting link; not published with Doppel branding.
 
 | Part | Rule |
 |---|---|
 | Trigger | Meeting booked through the test meeting link. Enrol only contacts at lifecycle Lead (or with no lifecycle stage yet, since a booking can create the contact). HubSpot only enrols bookings made after the workflow is turned on |
 | Form | First name, last name, email, Job title, Website URL (required), Company name (optional). No company record is created; the company answers are saved on the contact |
-| 1. Send a webhook | To the Clay table: Email, Job title, Company name, Website URL, Record ID (`hs_object_id`) |
+| 1. Send a webhook | To the Clay table: Email, Job title, Company name, Website URL, Record ID |
 | Clay | Company domain from the website (else the email domain, unless it is a free provider). Enrich company (industry, description, country, size). Use AI: Segment, Brand Exposure, Persona. Formulas: `ICP Route` and `ICP Route Reason` (same gates as the Clay routing: no country, needs_research; HQ outside US/CA/AU, segment not_fit or exposure not_visible, not_fit; A/B/C exposed, tier1_ready; D exposed, tier2_ready; else needs_research), then `ICP Fit`. Writes back to the contact last: `ICP Fit`, `ICP Route`, `ICP Reason`, `Persona v1` |
 | ICP Fit (contact) | `Meets criteria`: tier1_ready or tier2_ready, and economic_buyer or champion. `Doesn't meet criteria`: not_fit, or persona other. `Needs review`: everything else (needs_research, unknown, influencer) |
 | 2. Delay | Until ICP Fit is known, maximum 1 hour (test value; production [set after baseline]). If it expires, the contact goes to None met |

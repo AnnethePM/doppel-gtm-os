@@ -2,16 +2,16 @@
 
 Built from `../workflow-spec.md` (one cell since 2026-11-27) following `new-ciso-first-90-days-clay-build-guide.md`. Flow diagram: `new-ciso-first-90-days-clay-flow.png` (spec in `new-ciso-first-90-days-clay-flow.json`).
 
-## Clay links
+## Clay tables
 
-Workspace "Anne's Workspace", workbook **Doppel-new security leader(180 days)**.
+Workbook **Doppel-new security leader(180 days)**:
 
-| Table | Link |
+| Table | Role |
 |---|---|
-| Security Leaders (main, one row per person) | https://app.clay.com/workspaces/1475022/workbooks/wb_0towt4iY2RXznwCQmgy/tables/t_0towwt33poW7bzzqJ6D |
-| Companies (one row per company) | https://app.clay.com/workspaces/1475022/workbooks/wb_0towt4iY2RXznwCQmgy/tables/t_0tox2h0DvYKHzZmQ9mn |
-| excluded-companies | https://app.clay.com/workspaces/1475022/workbooks/wb_0towt4iY2RXznwCQmgy/tables/t_0towvjah88Ur3s9Z9gt |
-| Contacted | https://app.clay.com/workspaces/1475022/workbooks/wb_0towt4iY2RXznwCQmgy/tables/t_0towvk7qyvEfDftkThv |
+| Security Leaders | Main table, one row per person |
+| Companies | One row per company |
+| excluded-companies | Doppel customers and competitors |
+| Contacted | Contact record until a CRM is in place |
 
 Views in `Security Leaders`: `Ready to send`, `Needs review`, `Held`, `Dropped`.
 
@@ -58,14 +58,14 @@ Searches, lookups, Send table data and formulas recorded no cost. No lead data (
 
 Assignment: one Audience segment connected to a workflow that enriches and routes records. Built through the Clay CLI from the Context OS (`context/icp/icp.md`, `context/icp/signal-matrix.md`) and the Workflow 2 Clay build above. **Status: draft, tested on 6 companies, not published.**
 
-### Links
+### Parts in Clay
 
-| What | Link or id |
+| What | Name |
 |---|---|
-| Workflow **WF2 · ICP enrich and route (companies)** | https://app.clay.com/workspaces/1475022/terracotta/tc-workflows/wf_0tp9qu1NabNbiAAWMwG |
-| Source segment **WF2 · New security leader companies to route** (the trigger) | `audseg_0tp9qts7NoYGUUk4UfU` (Audiences > Companies > Segments) |
-| Destination segment **WF2 · Ready** | `audseg_0tpbafnJ6P9hAtcSHq7` |
-| Destination segment **WF2 · Needs research** | `audseg_0tpbafrCYy9FfpfTnzE` |
+| Workflow | **WF2 · ICP enrich and route (companies)** |
+| Source segment (the trigger) | **WF2 · New security leader companies to route** (Audiences > Companies > Segments) |
+| Destination segment | **WF2 · Ready** |
+| Destination segment | **WF2 · Needs research** |
 
 ### 1. Criteria
 
@@ -118,7 +118,7 @@ Sample check before the paid test: the source segment held exactly the 5 loaded 
 
 Every record was read back from Audiences after its run: the written fields match the run output. Segment counts after the test: source queue 0, **WF2 · Ready 3**, **WF2 · Needs research 1**.
 
-Evidence: run ids `wfr_c50cd03186f9bc83f6697d091710c188` (test 1) and `wfr_c99820d73bba13d7114040b8894df95b`, `wfr_a4d40801761dc4f3eced687a865031ba`, `wfr_9884eb8e14937b29e262137d90fcad45`, `wfr_74f74c2b1cc0c89b1ae9712689950ed5`, `wfr_220befcad44295ccab9af9f7a76213a3` (test 2), in the workflow's Runs tab.
+Evidence: the 6 test runs (1 in test 1, 5 in test 2) are in the workflow's Runs tab in Clay.
 
 ### Open
 
