@@ -175,7 +175,7 @@ Gate 6 is a tag, not a filter, because `icp.md` marks the size bands as unproven
 |---|---|---|
 | Did the row pass gates 1 to 5? | Yes | Go to Step 5 |
 | | No | Log the fail reason (fail reasons feed Step 11), no further spend |
-| | Hold | Manual review queue in Clay (a filtered view). Reviewer marks it pass or fail within the week |
+| | Hold | Manual review queue in Clay (a filtered view). The SDR reviews it weekly and marks it pass or fail within the week (owner: Step 10 Roles) |
 | Is the row a stacked signal (2 or more signals)? | Yes | Priority flag, so it is worked first |
 | | No | Normal priority |
 
@@ -313,18 +313,18 @@ Copy rules: `campaign-copy` skill, `knowledge-base/playbooks/copy-iron-laws.md`,
 
 ## Step 9: Reply handling
 
-**What happens:** every reply is classified, then routed. An LLM classifier drafts the label (Claude through n8n, INFERRED) and a human confirms it before anything is sent back.
+**What happens:** every reply is classified, then routed. An LLM classifier drafts the label (Claude through n8n, INFERRED) and the SDR confirms it in a daily review before anything is sent back. The confirmed label is stored in the contact's `Reply class` field (Step 10).
 
 **Tools:**
 - EmailBison inbox and HeyReach inbox (both proposed), where replies arrive.
 - n8n webhook: sends each reply to Claude for a label.
 - Claude: drafts the label.
-- HubSpot (proposed): logs the reply and runs the action.
+- HubSpot (confirmed 2026-12-04): logs the reply and runs the action.
 
 | Reply class | Action |
 |---|---|
-| Positive or meeting request | Book the meeting and create a deal in the CRM. The first meeting offers the two-week POC (REA and a16z proof points) |
-| Referral ("talk to X") | Add X as a new contact with the referrer named, send them a short email, and pause the original contact |
+| Positive or meeting request | Buyer or champion at a Ready company: MQL, then book discovery (SQL). The deal is created only once discovery is held (Step 10). Discovery offers the two-week POC (REA and a16z proof points). Influencer: ask for an intro to the buyer or champion |
+| Referral ("talk to X") | Add X as a new contact at MQL with `Referred by` set, send them a short email, and stop the original contact's sequence (Step 10 Referrals) |
 | Objection: price or minimums | Reply with the value proof (takedown speed and volume). Pricing is custom: sales or a partner (`company.md`) |
 | Objection: "our current tool is good enough" | Offer the side-by-side POC. The unnamed financial services firm's quote: "widely considered one of the best... basically the same platform" (`personas.md`) |
 | Objection: "too much work for my team" | Point to onboarding: "It was a single email" (Advance) |
@@ -338,6 +338,8 @@ Copy rules: `campaign-copy` skill, `knowledge-base/playbooks/copy-iron-laws.md`,
 |---|---|---|
 | Is the classifier confident, and has a human confirmed it? | Yes | Run the action |
 | | No | Human labels it |
+| Do the classifier and the person disagree? | Yes | The person's label wins and is never overwritten by a later sync |
+| | No | Keep the label |
 | Is the objection new? (not in `personas.md`) | Yes | Log it verbatim for Step 11. It goes into `personas.md` |
 | | No | Count it |
 
@@ -345,26 +347,214 @@ Copy rules: `campaign-copy` skill, `knowledge-base/playbooks/copy-iron-laws.md`,
 
 ## Step 10: The CRM
 
-**What happens:** the CRM holds the record of every account and contact touched, and why.
+**What happens:** HubSpot holds the record of every account and contact touched, and why. Every stage change has an entry rule, a reason, an owner and a next action, so each move can be read straight off the record. CRM decisions confirmed by the user on 2026-12-04.
 
 **Tools:**
-- **HubSpot** (proposed). It has a free tier, so a cohort project can use it without cost.
+- **HubSpot** (confirmed 2026-12-04). It has a free tier, so a cohort project can use it without cost.
 - Clay to HubSpot sync through Clay's HubSpot integration [verify].
-- n8n for EmailBison and HeyReach events into HubSpot.
+- n8n for EmailBison and HeyReach events into HubSpot (both tools still proposed).
 
-| Object | Key fields |
+### Roles
+
+Written as roles, not names. In the cohort project one person plays all four.
+
+| Role | Owns |
 |---|---|
-| Company | Domain, segment (A-D), ICP tier, size tag, gate results, existing-customer flag, suppression date |
-| Contact | Persona, title, email status, LinkedIn URL, sequence status, reply class, do-not-contact |
-| Signal (custom object or table) | Signal ID (S1-S8), date, evidence URL, workflow ID (W1-W7), stacked signal flag |
-| Deal | Source workflow, segment, angle cell, lead product, upsell tags (HRM via S8, Email Security), stage |
+| SDR | Lead to SQL, reply confirmation (daily), the Needs research and Hold queue (weekly), referrals |
+| AE | Discovery held to Closed won or Closed lost; every deal |
+| RevOps | Field definitions, sync rules, do-not-contact audits |
+| CS | The account after Closed won |
+
+### Lifecycle stages (contact)
+
+| Stage | Entry criteria | Owner | Next action | Time limit |
+|---|---|---|---|---|
+| Lead | Contact created from Clay (Step 6) | SDR | Enrol in the sequence if the company's `ICP Route` is `tier1_ready` or `tier2_ready`, it is not an existing customer and do-not-contact is off | n/a |
+| MQL | A confirmed `positive` reply from a contact whose `Persona` is `economic_buyer` or `champion`, at a company whose `ICP Route` is `tier1_ready` or `tier2_ready`. Also every referred contact (see Referrals) | SDR | Book the discovery meeting | [set after baseline] |
+| SQL | Discovery meeting booked | SDR books it; AE owns the meeting | AE holds discovery | [set after baseline] |
+| Opportunity | Discovery held. The AE creates the deal at `Discovery held` | AE | Work the deal stages below | n/a |
+| Customer | Deal moves to `Closed won` | CS | Customer handoff | [set after baseline] |
+
+Not promoted. The contact stays Lead, with the reason saved in `Stage reason`:
+- **Positive reply from an influencer** (`Persona` = `influencer`): the SDR gets a task to ask for an intro to the economic buyer or champion.
+- **Positive reply where the company has no `ICP Route`, or `needs_research`:** the company goes to the Needs research queue. The contact is promoted only after the SDR's check sets the company to Ready.
+- **Existing customer** (flag on the company): suppressed. Never enrolled or promoted.
+
+Demo requests: not an MQL event (user decision 2026-12-04). A **booked demo** through the HubSpot meeting link is a booked discovery meeting, so a qualified booker goes straight from Lead to **SQL** (Workflow 2 below, built and tested 2026-12-05 and 2026-12-06 as a test flow; user decision 2026-12-05).
+
+### Deal stages (pipeline: Outbound)
+
+Each stage is named for what the buyer did. The AE creates the deal by hand, only after discovery is held, so a booked meeting that never happens leaves no deal (it shows as SQL with no Opportunity). No workflow creates deals. Before creating one, the AE checks the company has no open deal. Deal name: `[Company] / Outbound / [Signal type]`. Each deal is associated with its company and every contact who attended discovery.
+
+| # | Deal stage | Evidence to enter | Properties required to enter | Next buyer step | Owner |
+|---|---|---|---|---|---|
+| 1 | Discovery held | The buyer attended discovery | Source workflow, Signal type, Segment, Angle cell | Buyer confirms the problem | AE |
+| 2 | Problem confirmed | The buyer described the impersonation problem and agreed to a test | Lead product (draft) | Buyer starts the two-week side-by-side test (REA and a16z proof, `context/positioning/positioning.md`) | AE |
+| 3 | Test running | The two-week test has started | Test start date | Buyer reviews the results with the AE | AE |
+| 4 | Commercial review | The buyer reviewed the results and has the proposal. Pricing is custom (`company.md`) | Amount, Close date | Buyer signs or declines | AE |
+| 5 | Closed won | Signed | Amount, Close date, Lead product, Upsell tags, Handoff note | CS starts onboarding within [set after baseline] | AE closes; CS owns from here |
+| 6 | Closed lost | The buyer said no, or no buyer response after two follow-ups within [set after baseline] | Closed lost reason, plus a detail note (feeds Step 11) | Close. The company re-enters only on a new signal | AE |
+
+Win probabilities for stages 1 to 4: [set after baseline]. Closed won is 100% and Closed lost 0%. Required properties per stage use HubSpot's conditional stage properties, which may need a paid tier [verify]; on the free tier they are an AE checklist. **Built 2026-12-06:** the Outbound pipeline has the 6 stages and the deal properties above, and stage calculated properties (date entered, date exited, time in stage) are on, which gives the baseline for the time limits. The portal only offered an on/off switch for conditional stage properties, with no way to pick properties, so the column "Properties required to enter" is the AE checklist.
+
+**Pipeline automations**
+
+| When | Then |
+|---|---|
+| Deal created at Discovery held | Associated contacts: lifecycle Opportunity, Lead status Open Deal |
+| Deal moves to Closed won | Company: lifecycle Customer and `Existing customer` = yes. CS task "Customer handoff", due [set after baseline]. Contacts' Lead status cleared |
+| Deal moves to Closed lost | AE fills in `Closed lost reason`. The company re-enters only on a new signal |
+| No buyer response after two follow-ups | AE task: "Close lost or re-engage", after [set after baseline] |
+
+HubSpot can also sync lifecycle stages with the pipeline through a setting [verify]. Use the setting or the workflows above, not both. **Seen in the test (2026-12-06):** creating a deal moved the associated contact from SQL to Opportunity by itself, but left Lead status at In Progress. Workflow 3 below sets Open Deal.
+
+### Fields
+
+**Company**
+
+| Field | Values | Written by | Who wins |
+|---|---|---|---|
+| Domain | Company domain | Clay | Match key, never edited by hand |
+| GTM Workflow | Workflow tag, for example `wf2-new-security-leader` | Clay | Clay |
+| ICP Route | `tier1_ready`, `tier2_ready`, `needs_research`, `not_fit` | Clay routing workflow (`output/campaigns/new-ciso-first-90-days/clay-build/README.md`); SDR after a Needs research check | The SDR's decision, recorded through Clay's **Load or update company** step so both tools agree |
+| ICP Route Reason | Text: why the route was picked (for example the unsure classifier and its top two scores) | Same as ICP Route | Same as ICP Route |
+| ICP Segment | `A`, `B`, `C`, `D`, `not_fit` (segments from `context/icp/signal-matrix.md`) | Clay | Clay |
+| ICP tier | The proof tier of the company's segment in `context/icp/icp.md`: `Tier 1`, `Tier 2`, `Tier 3`, `not_proven`. Not the route | Clay, from ICP Segment | Clay |
+| Gate results | Text listing each Step 4 gate as pass or fail: HQ, segment, brand exposure, not excluded | Clay | Clay |
+| Brand Exposure | `exposed`, `not_visible` | Clay | Clay |
+| Size Band | `1000+`, `201-1000`, `under 200`, `unknown`. A tag, never a filter (`icp.md`) | Clay | Clay |
+| Existing customer | Checkbox. From the excluded-companies list (public logos, can go stale). Suppresses the company; lifecycle is left blank | Clay; RevOps | RevOps |
+| Latest signal type, Latest signal date | Signal ID from `signal-matrix.md` (S1 to S8) and its date | Clay | Clay |
+| Stacked signal | Checkbox: 2 or more signals | Clay | Clay |
+| Suppression date | Date until which the company is not contacted | Clay; sequencer | The later date |
+
+**Contact**
+
+| Field | Values | Written by | Who wins |
+|---|---|---|---|
+| Persona | `economic_buyer`, `champion`, `influencer`, `other`, `unknown` (personas from `context/icp/personas.md`; `unknown` = title not classified yet) | Clay, from the title; SDR may correct it | The person |
+| Title, LinkedIn URL | As found in Step 6 | Clay | Clay |
+| Email status | As set by the Step 7 waterfall | Clay | Clay |
+| Signal type, Signal date, Signal source URL | The signal that put this contact in the workflow | Clay | Clay |
+| Lead status (HubSpot built-in) | Where follow-up stands; see "Lead status" below | HubSpot workflows; SDR may correct it | The latest change, except `Unqualified`: no workflow overwrites it, only a person can reopen it |
+| Sequence status | `not_enrolled`, `active`, `paused`, `finished_no_reply`, `stopped_replied`, `stopped_dnc` | Sequencer | The sequencer, except `paused`: a person's pause wins |
+| Reply class | The 10 classes in Step 9: `positive`, `referral`, `objection_price`, `objection_current_tool`, `objection_workload`, `not_now`, `wrong_person`, `negative_unsubscribe`, `out_of_office`, `bounce`, plus `unknown` for unlabelled | Classifier drafts; SDR confirms | The person. A confirmed label is never overwritten by a later sync |
+| Unsubscribed (HubSpot built-in) and Do not contact (checkbox, for LinkedIn and manual requests) | Yes or no | Any tool or person | **Any yes wins.** Synced to Clay suppression and the sequencer. Nothing automatic can switch it back off |
+| Referred by | The contact who made the referral | SDR | The person |
+| Stage reason | Text: why the contact is at its stage, or why it was not promoted | The person or workflow that made the change | The latest change |
+
+**Deal**
+
+| Field | Values | Written by |
+|---|---|---|
+| Source workflow, Signal type | Workflow and signal that started it | Copied from the contact by the AE at creation |
+| Segment, angle cell | From the company and the Step 5 route | Copied at creation |
+| Lead product | DRP, HRM or Email Security | AE; required before Closed won |
+| Upsell tags | HRM (via S8), Email Security | AE; required before Closed won |
+| Handoff note | What CS needs to start | AE; required before Closed won |
+| Amount, Close date (HubSpot built-in) | Estimate from Commercial review, final at Closed won | AE; required at Commercial review |
+| Test start date | Date the two-week test started | AE; required at Test running |
+| Closed lost reason | Dropdown. Values to set after the first losses; until then `Other` plus a detail note | AE; required at Closed lost |
+| Stage | The 6 deal stages above | AE |
+
+**Signals:** stored as the contact and company fields above, not as a custom object (HubSpot custom objects need a higher paid tier [verify]). HubSpot keeps only the latest signal. The full signal history stays in Clay.
+
+### Lead status (contact)
+
+HubSpot's built-in Lead status says where follow-up stands right now; lifecycle says what the relationship is. Default HubSpot values only [verify in the portal]. It applies to Lead, MQL, SQL and Opportunity and is cleared at Customer. Every change also writes `Stage reason`: Lead status is the bucket, `Stage reason` says why.
+
+| Value | Set when | Lifecycle | Owner | Next action |
+|---|---|---|---|---|
+| New | Created from Clay, not yet in a sequence (`Sequence status` = `not_enrolled`) | Lead | SDR | Enrol if the company is Ready, not a customer and do-not-contact is off |
+| Attempted to Contact | Sequence running, no reply (`active`), including an out-of-office pause or a switch to LinkedIn after a bounce | Lead | SDR | Let the sequence run |
+| Connected | A confirmed reply that does not qualify yet: an objection, or the original contact in a referral | Lead | SDR | Answer with the Step 9 action for its class |
+| Open | On hold for missing evidence: company `ICP Route` empty or `needs_research`, or `Persona` = `unknown` | Lead | SDR | Finish the Needs research check or set the persona; Workflow 1 runs again |
+| In Progress | MQL or SQL: booking or booked discovery. A referred contact starts here | MQL, SQL | SDR, then AE once booked | Book or hold discovery within [set after baseline] |
+| Open Deal | Discovery held and the deal created (set by Workflow 3) | Opportunity | AE | Work the deal stages |
+| Unqualified | Influencer positive reply, wrong fit (company `not_fit` or `Persona` = `other`), wrong person, existing customer, unsubscribe or negative reply | Lead | SDR | Influencer: intro task. Wrong person: ask who is right. Others: none, reason saved |
+| Bad Timing | `Reply class` = `not_now` | Lead | SDR | Snooze until the date given or 90 days (Step 9); re-enters on a new signal |
+
+A qualifying positive reply goes straight to In Progress (lifecycle moves to MQL at the same time). Do-not-contact or an existing customer always sets Unqualified. Closed lost: Lead status to be decided by the user.
+
+### Workflow 1: Positive reply to MQL (HubSpot, contact-based)
+
+| Part | Rule |
+|---|---|
+| Trigger | The SDR confirms `Reply class` = `positive`. Only contacts at lifecycle **Lead** can enter. No form or demo request trigger (outbound only) |
+| Evidence | Company: `ICP Route`, `Existing customer`. Contact: `Persona`, `Do not contact`, HubSpot Unsubscribed |
+| Qualified path | Ready company (`tier1_ready` or `tier2_ready`), `economic_buyer` or `champion`, not a customer, do-not-contact off: lifecycle **MQL**, Lead status **In Progress**, owner SDR, task "Book discovery" due [set after baseline], SDR notified, `Stage reason` "Positive reply from [persona] at [route] company". Then: meeting booked, SQL (AE owns); discovery held, the AE creates the deal at Discovery held |
+| Other paths | See branch order below. Bad timing (`not_now`) never enters: Step 9 sets Bad Timing and snoozes |
+| Re-enrolment | Off. Only Leads enter, so an MQL or later contact cannot re-trigger it and no duplicate task is made. A contact parked at Open can enter again once its evidence is filled in. The workflow never creates deals |
+| Failure path | Enrichment fails: `ICP Route` stays empty, missing-evidence path, nothing guessed. Label never confirmed: `Reply class` stays `unknown`, the workflow does not fire, the contact shows in the SDR's daily review. Reply not matched: match on email, then company domain; if neither, the SDR review queue, no record created automatically |
+
+Branch order: the first match ends the workflow, and clear disqualifiers go first (same rule as the Clay routing). Every branch writes `Stage reason`.
+
+1. Do-not-contact or Unsubscribed: Unqualified, stop.
+2. `Existing customer` = yes: Unqualified, stop.
+3. Company `ICP Route` = `not_fit`, or `Persona` = `other`: Unqualified (wrong fit), stop.
+4. Company `ICP Route` empty or `needs_research`, or `Persona` = `unknown`: Open (missing evidence), Needs research queue or "Set persona" task, stop.
+5. `Persona` = `influencer`: Unqualified, task to ask for an intro to the buyer or champion, stop.
+6. Otherwise: MQL, In Progress, "Book discovery" task, SDR notified.
+
+**Test (1.6), with test records only, no real people:** meets the criteria (champion at a `tier1_ready` company): MQL, In Progress, SDR task. Does not (influencer): Lead, Unqualified, intro task, reason saved. Key field missing (`ICP Route` empty): Lead, Open, Needs research, no guess. Existing customer or repeat (an MQL replies positive again): no change, no second task. Actual results and screenshots: to fill in after the HubSpot build.
+
+### Workflow 2: Demo booked (HubSpot plus Clay, contact-based, test build)
+
+HubSpot workflow numbering in this step (1 to 3) is separate from the outbound campaign called Workflow 2 (`output/campaigns/new-ciso-first-90-days/`); this one only reuses that campaign's Clay workbook.
+
+Built 2026-12-05 and 2026-12-06 in HubSpot (workflow "WF2 Demo booked (test)") and Clay (table `ICP Fit Check`, `t_0tpl0fm5WZ4C98zWD2G`, Workflow 2 workbook). Uses a test-only meeting link; not published with Doppel branding.
+
+| Part | Rule |
+|---|---|
+| Trigger | Meeting booked through the test meeting link. Enrol only contacts at lifecycle Lead (or with no lifecycle stage yet, since a booking can create the contact). HubSpot only enrols bookings made after the workflow is turned on |
+| Form | First name, last name, email, Job title, Website URL (required), Company name (optional). No company record is created; the company answers are saved on the contact |
+| 1. Send a webhook | To the Clay table: Email, Job title, Company name, Website URL, Record ID (`hs_object_id`) |
+| Clay | Company domain from the website (else the email domain, unless it is a free provider). Enrich company (industry, description, country, size). Use AI: Segment, Brand Exposure, Persona. Formulas: `ICP Route` and `ICP Route Reason` (same gates as the Clay routing: no country, needs_research; HQ outside US/CA/AU, segment not_fit or exposure not_visible, not_fit; A/B/C exposed, tier1_ready; D exposed, tier2_ready; else needs_research), then `ICP Fit`. Writes back to the contact last: `ICP Fit`, `ICP Route`, `ICP Reason`, `Persona v1` |
+| ICP Fit (contact) | `Meets criteria`: tier1_ready or tier2_ready, and economic_buyer or champion. `Doesn't meet criteria`: not_fit, or persona other. `Needs review`: everything else (needs_research, unknown, influencer) |
+| 2. Delay | Until ICP Fit is known, maximum 1 hour (test value; production [set after baseline]). If it expires, the contact goes to None met |
+| 3. Branch on ICP Fit | **Meets criteria:** task "Prepare for the booked demo" (owner, due date), contact owner set, lifecycle **SQL**, Lead status **In Progress**, `Stage reason`. **Doesn't meet criteria:** task "Review the booking: keep, cancel, or hand to CS", Lead status **Unqualified**, `Stage reason`. **Needs review:** task "Research before the demo", Lead status **Open**, `Stage reason`; the SDR finishes the research and updates the contact by hand. **None met:** task "Check this record: unmatched ICP fit or Persona" |
+| After the demo | Held: the AE sets the meeting outcome, creates the deal at Discovery held (`[Company] / Outbound / Demo booked`). No-show: stays SQL, rebook. The workflow never creates deals |
+
+**Test (1.6), test records only (made-up people, public company websites):**
+
+| Record | Clay result | HubSpot result |
+|---|---|---|
+| Should qualify (CISO, kraken.com) | Segment B, exposed, HQ US, `tier1_ready`; persona `economic_buyer`; **Meets criteria** | Lead to **SQL** by the workflow, Lead status In Progress, task with owner and due date. Deal created at Discovery held: contact moved to **Opportunity** |
+| Should not qualify (CISO, lovable.com; enrichment matched an Italian apparel retailer) | HQ Italy, `not_fit` ("HQ outside US, Canada and Australia: IT"); **Doesn't meet criteria** | Stays **Lead**, Unqualified |
+
+Build lessons: a Clay webhook made through the API stored bookings but never turned them into rows, so the table must start from a webhook made in the Clay screen. AI columns cloned from another column keep its answer schema, so set the schema on each clone. HubSpot property mappings in Clay save as `fields|<property>` inputs. Write-back ran within about 10 minutes of booking, so the 1-hour delay was enough once the table worked. Clay auto-run was off for the test (each row run by hand); turning it on runs the paid columns on every booking.
+
+### Workflow 3: Deal created to Open Deal (HubSpot, contact-based)
+
+Trigger: lifecycle stage is Opportunity. Action: Lead status **Open Deal**, `Stage reason` "Deal created at Discovery held". Re-enrolment off. Needed because HubSpot moves the contact to Opportunity when a deal is created but does not change Lead status (seen 2026-12-06).
+
+### Referrals
+
+The person named in a `referral` reply is created as a new contact at **MQL**, with `Referred by` set to the original contact and the SDR as owner. The original contact's reply class is `referral` and their sequence stops (`stopped_replied`). If the referred person's company has no `ICP Route` yet, the company rule above applies first: it goes to the Needs research queue.
+
+### Handoffs
+
+| Handoff | Trigger | New owner | Must be filled before it moves | Time limit |
+|---|---|---|---|---|
+| Clay to HubSpot | Company `ICP Route` is Ready and a contact is found | SDR | Company ICP fields, `Persona`, signal fields | n/a |
+| Classifier to SDR | A reply arrives | SDR | `Reply class` confirmed (daily review) | [set after baseline] |
+| Needs research queue to a decision | Company `ICP Route` = `needs_research`, or Step 4 Hold | SDR (weekly review) | `ICP Route` and `ICP Route Reason` set by the SDR | Within the week |
+| SDR to AE | Discovery meeting booked (SQL) | AE | `Stage reason`, meeting date | [set after baseline] |
+| AE to CS | Closed won | CS | `Lead product`, `Upsell tags`, `Handoff note` | [set after baseline] |
+| Any tool to RevOps | Do-not-contact set | RevOps (audit) | Synced to Clay suppression and the sequencer | [set after baseline] |
+
+### Decisions
 
 | Decision | Answer | Leads to |
 |---|---|---|
 | Does the company or contact already exist? | Yes | Update it. Never create a duplicate (match on domain and email) |
 | | No | Create it |
-| Was a meeting booked? | Yes | Create a deal at the first stage, attributed to the workflow and the signal |
+| Is the reply a confirmed `positive` from a buyer or champion at a Ready company? | Yes | MQL; SDR books discovery (Workflow 1) |
+| | No | Stays Lead, Lead status and `Stage reason` saved (see Workflow 1 branch order) |
+| Was a discovery meeting booked? | Yes | SQL; the AE owns the meeting |
 | | No | Activity only |
+| Was discovery held? | Yes | Opportunity; the AE creates the deal at `Discovery held`, attributed to the workflow and the signal |
+| | No | Stays SQL; the SDR rebooks |
 | Was there an unsubscribe or a negative reply? | Yes | Do-not-contact, synced back to Clay suppression and the sequencer |
 | | No | Continue |
 
@@ -433,14 +623,15 @@ Every result has a home in the repo and a step that reads it the following week.
 
 | Pillar | Where the design meets it | Gaps and risks |
 |---|---|---|
-| **Clean data** | One Companies table and one People table (no duplicates); domain and email are the match keys at every step; known own-assets are stored so signals don't re-fire (Step 1); gates log a fail reason on every rejected row (Step 4); the waterfall has two verifiers and no catch-all addresses (Step 7); the CRM is update-not-create (Step 10); do-not-contact syncs back to Clay | HubSpot is only proposed, so sync rules can't be finalized yet. Segment classification uses AI as a fallback and can drift, so check it weekly. Customer exclusion relies on a public logo list that will go stale |
+| **Clean data** | One Companies table and one People table (no duplicates); domain and email are the match keys at every step; known own-assets are stored so signals don't re-fire (Step 1); gates log a fail reason on every rejected row (Step 4); the waterfall has two verifiers and no catch-all addresses (Step 7); the CRM is update-not-create (Step 10); do-not-contact syncs back to Clay | HubSpot is confirmed and its field owners are set (Step 10), but the Clay to HubSpot sync is still [verify]. Segment classification uses AI as a fallback and can drift, so check it weekly. Customer exclusion relies on a public logo list that will go stale |
 | **Always-on signals** | S1 to S5 run on n8n schedules, daily or weekly (Step 1); signal-first, not list-first (the framework guardrail); suppression and stacking are handled at the source; failed jobs get an alert | S4 and S5 rely on endpoints not yet verified ([verify] in `signal-matrix.md`). crt.sh is an informal endpoint. No signal volumes are known yet, so test each on 50 accounts first |
-| **Composable workflows** | 6 of 9 signals are universal: one Clay build, reused across all four segments (`signal-matrix.md`); routing is one visible formula keyed on segment and signal (Step 5); each workflow is spec-first (`build-workflow-spec`), so the proposed tools (EmailBison, HeyReach, HubSpot) can be swapped without a redesign | EmailBison, HeyReach and HubSpot are proposals, not decisions, so the connections from Step 8 onward can't be finalized until they are confirmed. Angle copy has to be written per cell (12 cells) |
+| **Composable workflows** | 6 of 9 signals are universal: one Clay build, reused across all four segments (`signal-matrix.md`); routing is one visible formula keyed on segment and signal (Step 5); each workflow is spec-first (`build-workflow-spec`), so the proposed tools (EmailBison, HeyReach, HubSpot) can be swapped without a redesign | EmailBison and HeyReach are proposals, not decisions, so the sequencer and LinkedIn connections from Step 8 onward can't be finalized until they are confirmed. HubSpot is confirmed (2026-12-04). Angle copy has to be written per cell (12 cells) |
 | **Tight feedback loops** | Weekly review with fixed decisions (Step 11); the feedback map gives every result a file in the Context OS and a step that reads it; Step 0 checks for those changes before each run, so the loop closes; objections are captured verbatim from replies; size bands and Tier 3 segments get tested by tags instead of guesses | Thresholds can't be set until there's a baseline [set after baseline]. In the cohort dry run nothing is sent, so the loop can only test the steps up to sending (signal hits, gate rates, email find rates), not replies |
 
 ## Open decisions
-1. Confirm or replace the proposed tools: EmailBison (sequencer), HeyReach (LinkedIn), HubSpot (CRM). Then update `CLAUDE.md` Tools
+1. Confirm or replace the proposed tools: EmailBison (sequencer) and HeyReach (LinkedIn). Then update `CLAUDE.md` Tools. HubSpot (CRM) confirmed 2026-12-04
 2. Sending domains and warm-up plan (needed before any inbox placement test)
 3. Kill, iterate and scale thresholds (after baseline)
-4. Weekly owner for the manual review queue (Step 4 Hold) and for reply confirmation (Step 9)
+4. Closed 2026-12-04: the SDR owns the manual review queue (Step 4 Hold and Needs research, weekly) and reply confirmation (Step 9, daily). See Step 10 Roles
+6. Response times and the silent-deal limit for each handoff: [set after baseline] (Step 10)
 5. Whether to draw this on Miro with `miro-gtm-flowchart` (needs the Miro MCP)

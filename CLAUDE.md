@@ -40,7 +40,7 @@ Every file in the repo, except `.claude/skills/` and `tools/`, which are listed 
 - `brand.md`: tone of voice, key phrases and visual identity observed on the site
 
 **System design and proof** (`context/docs/`)
-- `gtm-system.md`: outbound GTM system (12 steps, decisions, four-pillar check)
+- `gtm-system.md`: outbound GTM system (12 steps, decisions, four-pillar check); Step 10 holds the HubSpot CRM design (lifecycle, deal stages, fields, owners, handoffs)
 - `case-studies.md`: every customer story found (customer, size, industry, problem, result, quote, source)
 
 **Diagrams** (`diagrams/`)
@@ -104,4 +104,5 @@ From the GTM Starter Kit (bolaji-ships/gtm-starter-kit). Type `/` in a new sessi
 - Miro: GTM flow charts via `miro-gtm-flowchart`. Needs the Miro MCP.
 - Notion: read-only copy of the Context OS, "Doppel Mock GTM OS": https://app.notion.com/p/417bc1132dba813eb5c5ffeb80bd0717 . Mirrors `context/` and `output/`, one page per file, except the raw research and `context/messaging/facts.md`. GitHub stays the source of truth: edit files here, then republish the changed pages. Needs the Notion MCP (`.mcp.json`).
 - EmailBison and MailReach: inbox placement tests via `inbox-placement-test`.
-- To decide later: email sequencer, LinkedIn outreach tool, CRM.
+- HubSpot: CRM (confirmed 2026-12-04). Lifecycle, deal stages, fields, owners and handoffs are in `context/docs/gtm-system.md` Step 10.
+- To decide later: email sequencer, LinkedIn outreach tool.
